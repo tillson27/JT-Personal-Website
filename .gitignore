@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Garmin sync output (raw cache + local summary)
+data/garmin/
+public/data/

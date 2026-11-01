@@ -27,7 +27,8 @@ echo ""
 echo "==> Syncing dist/ to s3://${BUCKET_NAME}..."
 aws s3 sync dist/ "s3://${BUCKET_NAME}" \
   --region "${REGION}" \
-  --delete
+  --delete \
+  --exclude "data/*"
 
 echo ""
 echo "==> Invalidating CloudFront cache..."
