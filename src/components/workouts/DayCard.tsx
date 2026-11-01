@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import type { Day, Finisher, Session } from "@/lib/workouts";
+import { formatShortDate, type Day, type Finisher, type Session } from "@/lib/training";
+import { PACE_LABELS, formatBand, paceBands, renderPaceTokens } from "@/lib/training/paces";
 import {
   Dumbbell,
   Footprints,
@@ -11,6 +12,11 @@ import {
   Check,
   ChevronDown,
   Flame,
+  Waves,
+  Bike,
+  Repeat,
+  Mountain,
+  Trophy,
 } from "lucide-react";
 
 const kindMeta: Record<
@@ -53,6 +59,36 @@ const kindMeta: Record<
     tint: "text-white/40",
     ring: "ring-white/5 bg-white/[0.01]",
   },
+  swim: {
+    label: "Swim",
+    Icon: Waves,
+    tint: "text-cyan-300",
+    ring: "ring-cyan-400/20 bg-cyan-400/[0.03]",
+  },
+  bike: {
+    label: "Bike",
+    Icon: Bike,
+    tint: "text-lime-300",
+    ring: "ring-lime-400/20 bg-lime-400/[0.03]",
+  },
+  brick: {
+    label: "Brick",
+    Icon: Repeat,
+    tint: "text-violet-300",
+    ring: "ring-violet-400/20 bg-violet-400/[0.03]",
+  },
+  trail: {
+    label: "Trail",
+    Icon: Mountain,
+    tint: "text-orange-300",
+    ring: "ring-orange-400/20 bg-orange-400/[0.03]",
+  },
+  race: {
+    label: "Race",
+    Icon: Trophy,
+    tint: "text-yellow-200",
+    ring: "ring-yellow-300/40 bg-yellow-300/[0.06]",
+  },
 };
 
 function FinisherBlock({ finisher }: { finisher: Finisher }) {
@@ -92,9 +128,11 @@ function FinisherBlock({ finisher }: { finisher: Finisher }) {
   );
 }
 
-function SessionBlock({ session, slot }: { session: Session; slot: "AM" | "PM" }) {
+function SessionBlock({ session, slot, vdot }: { session: Session; slot: "AM" | "PM"; vdot: number }) {
   const meta = kindMeta[session.kind];
   const Icon = meta.Icon;
+  const p = (text: string) => renderPaceTokens(text, vdot);
+  const pace = session.pace ? `${PACE_LABELS[session.pace]} ${formatBand(paceBands(vdot)[session.pace])}` : null;
 
   return (
     <div className={`rounded-xl p-4 ring-1 ${meta.ring}`}>
@@ -117,10 +155,11 @@ function SessionBlock({ session, slot }: { session: Session; slot: "AM" | "PM" }
 
       <p className="text-sm font-medium text-white">{session.title}</p>
 
-      {(session.distance || session.zone || session.rpe) && (
+      {(session.distance || session.zone || session.rpe || pace) && (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/60 font-mono">
           {session.distance ? <span>DIST · {session.distance}</span> : null}
-          {session.zone ? <span>ZONE · {session.zone}</span> : null}
+          {pace ? <span className="text-white/80">PACE · {pace}</span> : null}
+          {session.zone ? <span>ZONE · {p(session.zone)}</span> : null}
           {session.rpe ? <span>RPE · {session.rpe}</span> : null}
         </div>
       )}
@@ -131,7 +170,7 @@ function SessionBlock({ session, slot }: { session: Session; slot: "AM" | "PM" }
             Intervals
           </p>
           <p className="mt-1 text-xs text-white/80 font-mono leading-relaxed">
-            {session.intervals}
+            {p(session.intervals)}
           </p>
         </div>
       ) : null}
@@ -141,7 +180,7 @@ function SessionBlock({ session, slot }: { session: Session; slot: "AM" | "PM" }
           {session.exercises.map((ex, i) => (
             <li key={i} className="flex items-baseline justify-between gap-3 text-xs">
               <span className="text-white/85">{ex.name}</span>
-              <span className="shrink-0 text-white/50 font-mono">{ex.sets}</span>
+              <span className="shrink-0 text-white/50 font-mono">{p(ex.sets)}</span>
             </li>
           ))}
           {session.exercises.some((e) => e.notes) ? (
@@ -150,7 +189,7 @@ function SessionBlock({ session, slot }: { session: Session; slot: "AM" | "PM" }
                 .filter((e) => e.notes)
                 .map((e, i) => (
                   <p key={i} className="text-[10.5px] text-white/40 leading-snug">
-                    <span className="text-white/60">{e.name}:</span> {e.notes}
+                    <span className="text-white/60">{e.name}:</span> {p(e.notes ?? "")}
                   </p>
                 ))}
             </li>
@@ -159,7 +198,7 @@ function SessionBlock({ session, slot }: { session: Session; slot: "AM" | "PM" }
       ) : null}
 
       {session.notes ? (
-        <p className="mt-3 text-[11px] text-white/50 leading-relaxed">{session.notes}</p>
+        <p className="mt-3 text-[11px] text-white/50 leading-relaxed">{p(session.notes)}</p>
       ) : null}
 
       {session.finisher ? <FinisherBlock finisher={session.finisher} /> : null}
@@ -174,12 +213,13 @@ function sessionSummaryLine(session?: Session): string | null {
 
 interface Props {
   day: Day;
+  vdot: number;
   isToday: boolean;
   completed: boolean;
   onToggleComplete: () => void;
 }
 
-export default function DayCard({ day, isToday, completed, onToggleComplete }: Props) {
+export default function DayCard({ day, vdot, isToday, completed, onToggleComplete }: Props) {
   const [expanded, setExpanded] = useState<boolean>(!completed || isToday);
 
   useEffect(() => {
@@ -228,7 +268,7 @@ export default function DayCard({ day, isToday, completed, onToggleComplete }: P
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`text-lg font-medium ${dayNameClass}`}>{day.day}</span>
-            <span className="text-xs text-white/50 font-mono">{day.date}</span>
+            <span className="text-xs text-white/50 font-mono">{formatShortDate(day.date)}</span>
             {isToday ? (
               <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-red-200 font-mono">
                 Today
@@ -273,14 +313,14 @@ export default function DayCard({ day, isToday, completed, onToggleComplete }: P
         <div className="px-5 pb-5">
           <div className="grid gap-3 md:grid-cols-2">
             {day.am ? (
-              <SessionBlock session={day.am} slot="AM" />
+              <SessionBlock session={day.am} slot="AM" vdot={vdot} />
             ) : (
               <div className="rounded-xl border border-dashed border-white/5 p-4 text-center text-[11px] text-white/25 font-mono">
                 — AM open —
               </div>
             )}
             {day.pm ? (
-              <SessionBlock session={day.pm} slot="PM" />
+              <SessionBlock session={day.pm} slot="PM" vdot={vdot} />
             ) : (
               <div className="rounded-xl border border-dashed border-white/5 p-4 text-center text-[11px] text-white/25 font-mono">
                 — PM open —
