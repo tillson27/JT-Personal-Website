@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronDown, LogOut, Target } from "lucide-react";
 import WorkoutsGate from "@/components/workouts/WorkoutsGate";
 import DayCard from "@/components/workouts/DayCard";
+import SeasonTimeline from "@/components/workouts/SeasonTimeline";
+import { weekTypeMeta } from "@/components/workouts/weekTypes";
 import {
   isAuthenticated as checkAuth,
   persistAuth,
@@ -11,6 +13,9 @@ import {
 } from "@/components/workouts/auth";
 import {
   season as weeks,
+  season,
+  phases,
+  phaseById,
   goals,
   principles,
   mileageLabel,
@@ -67,6 +72,7 @@ export default function Workouts() {
   });
 
   const [completed, setCompleted] = useState<Set<string>>(loadCompleted);
+  const [showPast, setShowPast] = useState(false);
 
   const [goalsOpen, setGoalsOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -216,40 +222,73 @@ export default function Workouts() {
           ) : null}
         </motion.div>
 
-        {/* Week tabs */}
-        <div className="mb-8">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-white/40 font-mono">
-            Select Week
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {weeks.map((w, i) => {
-              const isActive = i === selected;
-              const isCurrent = i === currentWeekIdx;
-              return (
-                <button
-                  key={w.startDate}
-                  onClick={() => setSelected(i)}
-                  className={`group relative rounded-lg border px-3 py-2 text-left transition-colors ${
-                    isActive
-                      ? "border-white/40 bg-white/10"
-                      : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className={`text-xs font-mono ${isActive ? "text-white" : "text-white/60"}`}>
-                      W{w.number}
-                    </span>
-                    {isCurrent && !isActive ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-red-400" aria-label="current week" />
-                    ) : null}
-                  </div>
-                  <div className={`mt-0.5 text-[10px] font-mono ${isActive ? "text-white/70" : "text-white/40"}`}>
-                    {mileageLabel(w)}
-                  </div>
-                </button>
-              );
-            })}
+        <SeasonTimeline today={today} selectedWeek={selected} onSelectWeek={setSelected} />
+
+        {/* Week picker, grouped by phase */}
+        <div className="mb-8 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/40 font-mono">
+              Select Week
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelected(currentWeekIdx)}
+              className="rounded-md border border-red-400/30 px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-red-300 hover:bg-red-400/[0.06]"
+            >
+              Jump to this week
+            </button>
           </div>
+          {phases
+            .filter((p) => showPast || !p.done || season[selected].phaseId === p.id)
+            .map((p) => (
+              <div key={p.id}>
+                <p className="mb-1.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
+                  {p.name}
+                  <span className="ml-2 normal-case tracking-normal text-white/30">{p.summary}</span>
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {weeks.map((w, i) => {
+                    if (w.phaseId !== p.id) return null;
+                    const isActive = i === selected;
+                    const isCurrent = i === currentWeekIdx;
+                    const meta = weekTypeMeta[w.type];
+                    return (
+                      <button
+                        key={w.startDate}
+                        onClick={() => setSelected(i)}
+                        title={`${meta.label} · ${formatShortDate(w.startDate)} – ${formatShortDate(w.endDate)}`}
+                        className={`relative rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                          isActive
+                            ? "border-white/40 bg-white/10"
+                            : isCurrent
+                              ? "border-red-400/40 bg-red-400/[0.05]"
+                              : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} aria-hidden />
+                          <span className={`text-xs font-mono ${isActive ? "text-white" : "text-white/60"}`}>
+                            W{w.number}
+                          </span>
+                        </div>
+                        <div className={`mt-0.5 text-[10px] font-mono ${isActive ? "text-white/70" : "text-white/40"}`}>
+                          {mileageLabel(w)}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          {phases.some((p) => p.done) ? (
+            <button
+              type="button"
+              onClick={() => setShowPast((v) => !v)}
+              className="text-[10px] font-mono uppercase tracking-wider text-white/35 hover:text-white/60"
+            >
+              {showPast ? "Hide completed phases" : "Show completed phases"}
+            </button>
+          ) : null}
         </div>
 
         {/* Week header */}
@@ -271,7 +310,20 @@ export default function Workouts() {
               {mileageLabel(week)}
             </span>
           </div>
-          <p className="text-sm text-white/60 mb-4">{week.focus}</p>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider ${weekTypeMeta[week.type].chip}`}>
+              {weekTypeMeta[week.type].label}
+            </span>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-white/40">
+              {phaseById[week.phaseId]?.name}
+            </span>
+            {week.provisional ? (
+              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
+                Provisional · re-tuned from Garmin data
+              </span>
+            ) : null}
+            <p className="w-full text-sm text-white/60">{week.focus}</p>
+          </div>
           <p className="rounded-lg border border-white/10 bg-white/[0.02] p-4 text-[13px] text-white/70 leading-relaxed">
             {week.notes}
           </p>
