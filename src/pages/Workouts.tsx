@@ -5,6 +5,9 @@ import { ArrowLeft, ChevronDown, LogOut, Target } from "lucide-react";
 import WorkoutsGate from "@/components/workouts/WorkoutsGate";
 import DayCard from "@/components/workouts/DayCard";
 import SeasonTimeline from "@/components/workouts/SeasonTimeline";
+import Dashboard, { TodayStrip } from "@/components/workouts/Dashboard";
+import { fetchSummary, trainedDates } from "@/lib/training/garmin";
+import { useQuery } from "@tanstack/react-query";
 import { weekTypeMeta } from "@/components/workouts/weekTypes";
 import {
   isAuthenticated as checkAuth,
@@ -32,6 +35,7 @@ const LAST_WEEK_KEY = "workouts:lastWeek:v2";
 const COMPLETED_KEY = "workouts:completed:v2";
 const LEGACY_COMPLETED_KEY = "workouts:completed:v1";
 const GOALS_OPEN_KEY = "workouts:goalsOpen:v1";
+const TAB_KEY = "workouts:tab:v1";
 
 /** Load completed ISO dates, migrating v1 "Sep 14"-style labels once. */
 function loadCompleted(): Set<string> {
@@ -73,6 +77,28 @@ export default function Workouts() {
 
   const [completed, setCompleted] = useState<Set<string>>(loadCompleted);
   const [showPast, setShowPast] = useState(false);
+  const [tab, setTabState] = useState<"plan" | "dashboard">(() => {
+    try {
+      return window.localStorage.getItem(TAB_KEY) === "dashboard" ? "dashboard" : "plan";
+    } catch {
+      return "plan";
+    }
+  });
+  const setTab = useCallback((t: "plan" | "dashboard") => {
+    setTabState(t);
+    try {
+      window.localStorage.setItem(TAB_KEY, t);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  const summaryQuery = useQuery({
+    queryKey: ["training-summary"],
+    queryFn: fetchSummary,
+    enabled: authed,
+    staleTime: 5 * 60 * 1000,
+  });
+  const logged = useMemo(() => trainedDates(summaryQuery.data), [summaryQuery.data]);
 
   const [goalsOpen, setGoalsOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -222,6 +248,29 @@ export default function Workouts() {
           ) : null}
         </motion.div>
 
+        {/* Plan / Dashboard tabs */}
+        <div className="mb-8 inline-flex rounded-xl border border-white/10 p-1" role="tablist" aria-label="View">
+          {(["plan", "dashboard"] as const).map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`rounded-lg px-4 py-2 text-[11px] font-mono uppercase tracking-widest transition-colors ${
+                tab === t ? "bg-white/10 text-white" : "text-white/45 hover:text-white/75"
+              }`}
+            >
+              {t === "plan" ? "Plan" : "Dashboard"}
+            </button>
+          ))}
+        </div>
+
+        {tab === "dashboard" ? (
+          <Dashboard summary={summaryQuery.data} today={today} isLoading={summaryQuery.isLoading} />
+        ) : (
+        <>
+        <TodayStrip summary={summaryQuery.data} today={today} />
+
         <SeasonTimeline today={today} selectedWeek={selected} onSelectWeek={setSelected} />
 
         {/* Week picker, grouped by phase */}
@@ -339,7 +388,8 @@ export default function Workouts() {
                   day={day}
                   vdot={week.vdot}
                   isToday={isToday}
-                  completed={completed.has(day.date)}
+                  completed={completed.has(day.date) || logged.has(day.date)}
+                  logged={logged.has(day.date)}
                   onToggleComplete={() => toggleCompleted(day.date)}
                 />
               </div>
@@ -404,6 +454,9 @@ export default function Workouts() {
             ))}
           </div>
         </motion.section>
+
+        </>
+        )}
 
         <p className="mt-10 text-center text-[10px] text-white/25 font-mono">
           Adjust as needed. Listen to the body. Trust the process.

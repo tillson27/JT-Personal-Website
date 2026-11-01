@@ -215,11 +215,13 @@ interface Props {
   day: Day;
   vdot: number;
   isToday: boolean;
+  /** A Garmin activity was logged on this date. */
+  logged?: boolean;
   completed: boolean;
   onToggleComplete: () => void;
 }
 
-export default function DayCard({ day, vdot, isToday, completed, onToggleComplete }: Props) {
+export default function DayCard({ day, vdot, isToday, logged, completed, onToggleComplete }: Props) {
   const [expanded, setExpanded] = useState<boolean>(!completed || isToday);
 
   useEffect(() => {
@@ -272,6 +274,11 @@ export default function DayCard({ day, vdot, isToday, completed, onToggleComplet
             {isToday ? (
               <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-red-200 font-mono">
                 Today
+              </span>
+            ) : null}
+            {logged ? (
+              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-sky-300 font-mono">
+                Garmin
               </span>
             ) : null}
             {completed ? (
