@@ -5,8 +5,7 @@ import type { Race } from "./types";
  * moving a provisional date (La Cloche, backyard) shifts the plan with it.
  */
 
-export const HYROX_DATE = "2026-12-17";
-export const HYPO_HALF_DATE = "2027-02-28";
+export const HYROX_DATE = "2027-01-30";
 export const VANCOUVER_DATE = "2027-05-02";
 export const IM703_DATE = "2027-07-25";
 export const LA_CLOCHE_DATE = "2027-09-11";
@@ -21,16 +20,7 @@ export const races: Race[] = [
     distance: "8 × 1 km + 8 stations",
     goal: "Sub-60:00",
     priority: "A",
-  },
-  {
-    id: "hypo-half",
-    name: "Hypothermic Half",
-    date: HYPO_HALF_DATE,
-    location: "Calgary · McKenzie Meadows · 10:00",
-    distance: "21.1 km",
-    goal: "Sub-1:20 (3:47/km)",
-    priority: "A-",
-    notes: "Also the marathon tune-up. February in Calgary: plan for ice and −15 °C; a treadmill fallback is built into every quality day.",
+    notes: "Moved from Dec 17. Falls in week 3 of the Vancouver plan, so it replaces that Saturday's long run.",
   },
   {
     id: "vancouver",
@@ -38,8 +28,9 @@ export const races: Race[] = [
     date: VANCOUVER_DATE,
     location: "Vancouver, BC",
     distance: "42.2 km",
-    goal: "Sub-3:00 · target 2:50 (4:02/km)",
+    goal: "Sub-2:50 · target ~2:47 (MP 3:55–4:00/km)",
     priority: "A+",
+    notes: "16-week plan from Jan 11: Tue/Thu quality, Saturday long run, Monday lift. Peaks at 111 km (Apr 5).",
   },
   {
     id: "im703",

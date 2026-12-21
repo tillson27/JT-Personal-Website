@@ -4,7 +4,7 @@ import { vdotFromRace } from "./paces";
 import type { Week } from "./types";
 
 /* -------------------------------------------------------------------------- */
-/* Shape of public/data/training-summary.json (see scripts/garmin-sync.ts)    */
+/* Shape of public/data/training-summary.json (see scripts/strava-sync.ts)    */
 /* -------------------------------------------------------------------------- */
 
 export type Sport = "run" | "trail" | "bike" | "swim" | "strength" | "hike" | "cardio" | "other";
@@ -22,10 +22,10 @@ export interface Activity {
   avgHr: number | null;
   maxHr: number | null;
   elevGainM: number | null;
+  /** Seconds in the plan's HR zones Z1–Z5 (see HR_ZONES), from the HR stream. */
   hrZoneSec: number[];
-  trainingLoad: number | null;
-  aerobicTE: number | null;
-  anaerobicTE: number | null;
+  /** Strava relative effort (HR-based load score). */
+  relativeEffort: number | null;
   best: { k1: number | null; k5: number | null; k10: number | null } | null;
 }
 
@@ -42,6 +42,7 @@ export interface WellnessDay {
 }
 
 export interface TrainingSummary {
+  source: "strava" | "garmin";
   generatedAt: string;
   range: { activitiesFrom: string; wellnessFrom: string; to: string };
   athlete: { maxHr: number | null; lthr: number | null; restingHr: number | null; zoneFloors: (number | null)[] };
@@ -75,12 +76,16 @@ export interface RangeStats {
   sessions: number;
   longestRunKm: number;
   timeSec: number;
-  /** Share of foot time below Garmin zone 4 (≈ below aerobic threshold). */
+  /** Share of foot time below plan zone 4 (< 163 bpm, i.e. below threshold). */
   easyShare: number | null;
   zoneSec: [number, number, number];
   restingHr: number | null;
   hrv: number | null;
   sleepHours: number | null;
+  strength: number;
+  /** Non-running cardio time (ski, hike, bike, erg, swim). */
+  crossSec: number;
+  runSec: number;
 }
 
 /** Group a day's runs (warm-ups are often logged separately) into one km figure. */
@@ -117,6 +122,9 @@ export function rangeStats(s: TrainingSummary, from: string, to: string): RangeS
     restingHr: mean(pick("restingHr")),
     hrv: mean(pick("hrv")),
     sleepHours: sleep === null ? null : sleep / 3600,
+    strength: acts.filter((a) => a.sport === "strength").length,
+    crossSec: acts.filter((a) => !isFoot(a) && a.sport !== "strength" && a.sport !== "other").reduce((sum, a) => sum + a.movingSec, 0),
+    runSec: foot.reduce((sum, a) => sum + a.movingSec, 0),
   };
 }
 
@@ -219,7 +227,7 @@ export interface RecoveryFlag {
 }
 
 /**
- * HRV under Garmin's balanced band + resting HR ≥ 5 above its 7-day mean → back off.
+ * HRV under the watch's balanced band (Garmin-era data; Strava has none) + resting HR ≥ 5 above its 7-day mean → back off.
  * Either one alone → watch.
  */
 export function recoveryFlag(s: TrainingSummary): RecoveryFlag {
@@ -241,6 +249,9 @@ export function recoveryFlag(s: TrainingSummary): RecoveryFlag {
     return { level: "watch", headline: "Watch it", detail: `${detail}. Train as planned, cut it short if it feels flat.`, date: latest.date };
   return { level: "good", headline: "Good to go", detail, date: latest.date };
 }
+
+/** Strava doesn't carry HRV, sleep or resting HR — the dashboard hides those when absent. */
+export const hasWellness = (s: TrainingSummary) => s.days.some((d) => d.hrv != null || d.restingHr != null || d.sleepSec != null);
 
 /** Dates with a logged run/trail/bike/swim/hyrox-ish session — used to auto-tick plan days. */
 export function trainedDates(s: TrainingSummary | null | undefined): Set<string> {

@@ -207,6 +207,55 @@ export const FULL_BODY_MAINT: Exercise[] = [
   ...CORE_B,
 ];
 
+/*
+ * Vancouver block (Jan → May 2027): two major lifts + one stability day a week.
+ * Lift A sits on Monday (the plan's no-run day) and carries the heavy lower-body
+ * work. Lift B follows Thursday's quality run — upper-body led, light on the
+ * legs so Saturday's long run isn't compromised.
+ */
+
+/** Major lift A — heavy lower + pull. Monday, no running. */
+export const MAJOR_A: Exercise[] = [
+  { name: "Trap bar deadlift", sets: "4 × 4 @ RPE 7–8", notes: "Trap bar > barbell for your back. Stop with 2 reps in reserve." },
+  { name: "Front squat", sets: "3 × 5 @ RPE 7" },
+  { name: "Weighted pull-up", sets: "4 × 5" },
+  { name: "Single-leg RDL (DB)", sets: "3 × 6 / leg" },
+  { name: "Bent-knee calf raise (soleus)", sets: "3 × 12 / leg", notes: "Loaded, 3s lowering." },
+  { name: "Tibialis raise", sets: "2 × 20" },
+];
+
+/** Major lift B — upper push + posterior chain, low leg fatigue. After Thursday's quality run. */
+export const MAJOR_B: Exercise[] = [
+  { name: "Bench press", sets: "4 × 5 @ RPE 7" },
+  { name: "Chest-supported row", sets: "3 × 8" },
+  { name: "Overhead press (or landmine press)", sets: "3 × 6" },
+  { name: "Hip thrust", sets: "3 × 8", notes: "Glute strength without the soreness of squats." },
+  { name: "Step-up (knee height)", sets: "2 × 8 / leg", notes: "Light. Skip in peak weeks if Saturday is a key long run." },
+  { name: "Face pull", sets: "2 × 15" },
+];
+
+/** Taper / race-adjacent version of either lift: same patterns, half the stress. */
+export const MAJOR_LIGHT: Exercise[] = [
+  { name: "Trap bar deadlift", sets: "2 × 4 @ RPE 6" },
+  { name: "Pull-up", sets: "2 × 6" },
+  { name: "DB bench press", sets: "2 × 8" },
+  { name: "Bent-knee calf raise", sets: "2 × 12 / leg" },
+  { name: "Tibialis raise", sets: "2 × 20" },
+];
+
+/** Stability / mobility / core day — the third session of the week. */
+export const STABILITY_CORE: Exercise[] = [
+  { name: "Hip airplane", sets: "2 × 5 / side", notes: "Slow. Balance and hip control for single-leg stance." },
+  { name: "Banded lateral walk + monster walk", sets: "2 × 15 m each way" },
+  { name: "Copenhagen plank", sets: "3 × 20s / side" },
+  { name: "Single-leg balance on foam (eyes closed last 10s)", sets: "2 × 30s / leg" },
+  { name: "Dead bug", sets: "3 × 10 / side" },
+  { name: "Side plank with top-leg raise", sets: "3 × 30s / side" },
+  { name: "Pallof press", sets: "3 × 10 / side" },
+  { name: "Bird dog", sets: "2 × 8 / side" },
+  { name: "Mobility flow: 90/90 hips · couch stretch · T-spine openers · ankle rocks", sets: "10 min" },
+];
+
 /** Ultra block: eccentric quad strength for descents + hiking power. */
 export const LEGS_TRAIL: Exercise[] = [
   { name: "Trap bar deadlift", sets: "3 × 5 @ RPE 7" },
@@ -442,6 +491,14 @@ export const hillSprints = (count = 10, km = 8, notes?: string): Session => ({
     notes ??
     `Easy run to a steep hill. ${count} × 8–10s max-effort uphill, full walk-back recovery (2–3 min). Easy home. Neuromuscular power + tendon stiffness for free.`,
 });
+
+export const stabilitySession = (notes?: string, minutes = 35): Session =>
+  liftSession("Stability · mobility · core", STABILITY_CORE, {
+    duration: `${minutes} min`,
+    notes:
+      notes ??
+      "The third strength session. Bodyweight or bands only — it should leave you feeling better than when you started. Hip control and trunk stiffness are what hold form at km 35.",
+  });
 
 export const fiveKTimeTrial = (): Session =>
   workout("5 km TIME TRIAL", 10, "3 km WU incl. 4 strides · 5 km all-out, evenly paced · 2 km CD", {

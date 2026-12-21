@@ -215,7 +215,7 @@ interface Props {
   day: Day;
   vdot: number;
   isToday: boolean;
-  /** A Garmin activity was logged on this date. */
+  /** A Strava activity was logged on this date. */
   logged?: boolean;
   completed: boolean;
   onToggleComplete: () => void;
@@ -278,7 +278,7 @@ export default function DayCard({ day, vdot, isToday, logged, completed, onToggl
             ) : null}
             {logged ? (
               <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-sky-300 font-mono">
-                Garmin
+                Strava
               </span>
             ) : null}
             {completed ? (

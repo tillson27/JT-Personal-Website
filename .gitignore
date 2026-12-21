@@ -24,6 +24,8 @@ dist-ssr
 *.sw?
 .env
 
-# Garmin sync output (raw cache + local summary)
+# Training data: Strava import (written by Claude via the Strava MCP), old
+# Garmin cache, and the locally built summary. Only the summary is published (S3).
+data/strava/
 data/garmin/
 public/data/

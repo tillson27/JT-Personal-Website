@@ -8,7 +8,7 @@ import {
   trainedDates,
   type Activity,
   type TrainingSummary,
-} from "@/lib/training/garmin";
+} from "@/lib/training/summary";
 
 const run = (date: string, km: number, extra: Partial<Activity> = {}): Activity => ({
   date,
@@ -24,14 +24,13 @@ const run = (date: string, km: number, extra: Partial<Activity> = {}): Activity 
   maxHr: 155,
   elevGainM: 40,
   hrZoneSec: [0, 600, 1200, 300, 0],
-  trainingLoad: 80,
-  aerobicTE: 3,
-  anaerobicTE: 0,
+  relativeEffort: 40,
   best: null,
   ...extra,
 });
 
 const summary = (activities: Activity[], days: TrainingSummary["days"] = []): TrainingSummary => ({
+  source: "strava",
   generatedAt: "2026-11-01T12:00:00Z",
   range: { activitiesFrom: "2026-07-01", wellnessFrom: "2026-09-01", to: "2026-11-01" },
   athlete: { maxHr: 196, lthr: 173, restingHr: 51, zoneFloors: [98, 118, 137, 157, 176] },
@@ -39,7 +38,7 @@ const summary = (activities: Activity[], days: TrainingSummary["days"] = []): Tr
   days,
 });
 
-describe("garmin analytics", () => {
+describe("training summary analytics", () => {
   it("groups split warm-up activities into one run day", () => {
     const s = summary([run("2026-10-28", 1.2), run("2026-10-28", 6), run("2026-10-29", 10)]);
     const r = rangeStats(s, "2026-10-26", "2026-11-01");

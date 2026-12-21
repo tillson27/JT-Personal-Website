@@ -23,7 +23,9 @@ describe("paces (Daniels VDOT)", () => {
 
   it("renders tokens", () => {
     expect(renderPaceTokens("6 × 1 km @ {I}", 55)).toMatch(/@ 3:\d\d–3:\d\d\/km/);
-    expect(renderPaceTokens("{HMG}", 50)).toBe("3:46–3:50/km");
+    expect(renderPaceTokens("{HMG}", 50)).toBe("3:40–3:44/km");
+    expect(renderPaceTokens("2 km WU · 10 × 400 m @ {P1}", 55)).toBe("2 km WU · 10 × 400 m @ 3:05–3:10/km");
+    expect(renderPaceTokens("{PM}", 50)).toBe("3:55–4:00/km");
   });
 });
 
@@ -53,11 +55,27 @@ describe("season", () => {
     }
   });
 
-  it("keeps planned volume inside safe bounds", () => {
-    const byStart = Object.fromEntries(season.map((w) => [w.startDate, w.plannedKm]));
-    expect(byStart["2026-11-02"]).toBe(52);
-    expect(byStart["2027-04-12"]).toBe(86); // marathon peak
-    expect(Math.max(...season.map((w) => w.plannedKm))).toBeLessThanOrEqual(88);
+  it("matches the Vancouver plan spreadsheet's weekly km", () => {
+    const byStart = Object.fromEntries(season.map((w) => [w.startDate, w]));
+    expect(byStart["2026-11-02"].plannedKm).toBe(52);
+    // Sheet totals W1–W16 (Jan 11 → Apr 26). W3 is Hyrox week (sheet: 78, long run replaced by the race).
+    const sheet = [68, 73, null, 83, 86, 91, 97, 81, 99, 102, 104, 109, 111, 95, 73, 30];
+    sheet.forEach((km, i) => {
+      const w = byStart[addDays("2027-01-11", i * 7)];
+      if (km !== null) expect(w.plannedKm, w.startDate).toBe(km);
+    });
+    expect(byStart["2027-01-25"].raceKm).toBe(8);
+    expect(byStart["2027-04-26"].raceKm).toBe(42.2);
+    expect(Math.max(...season.map((w) => w.plannedKm))).toBe(111);
+  });
+
+  it("schedules two major lifts and a stability day in full plan weeks", () => {
+    const full = season.filter((w) => w.startDate >= "2027-01-11" && w.startDate <= "2027-04-05" && w.startDate !== "2027-01-25");
+    for (const w of full) {
+      const titles = w.days.flatMap((d) => [d.am, d.pm]).filter((s) => s?.kind === "lift").map((s) => s!.title);
+      expect(titles.filter((t) => t.includes("Major lift") || t.includes("Light lift")), w.startDate).toHaveLength(2);
+      expect(titles.filter((t) => t.startsWith("Stability")), w.startDate).toHaveLength(1);
+    }
   });
 
   it("migrates legacy completion keys", () => {

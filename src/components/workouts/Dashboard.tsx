@@ -17,6 +17,7 @@ import {
   bestEffortVdot,
   dailyVolume,
   efficiencyTrend,
+  hasWellness,
   isFoot,
   plannedKm,
   rangeStats,
@@ -24,7 +25,7 @@ import {
   weeklyVolume,
   type RecoveryFlag,
   type TrainingSummary,
-} from "@/lib/training/garmin";
+} from "@/lib/training/summary";
 import { formatDuration, formatPace, predictRaceSeconds, vdotFromRace, GOAL_TIMES } from "@/lib/training/paces";
 
 /* Dark chart surface tokens. Series: actual = emerald, plan = outline only. */
@@ -143,18 +144,18 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
     const planned = new Map<string, string>();
     for (const w of season) for (const d of w.days) if (d.date >= from && d.date <= today) planned.set(d.date, d.focus);
     const recent = summary.activities.filter((a) => a.date >= from && a.sport !== "other").slice(0, 14);
-    return { from, now, prev, plan, volume, efficiency, effort, wellness, planned, recent, flag: recoveryFlag(summary) };
+    return { from, now, prev, plan, volume, efficiency, effort, wellness, planned, recent, flag: recoveryFlag(summary), showWellness: hasWellness(summary) };
   }, [summary, today, range]);
 
   if (isLoading) {
-    return <p className="py-16 text-center text-sm text-white/40">Loading Garmin data…</p>;
+    return <p className="py-16 text-center text-sm text-white/40">Loading Strava data…</p>;
   }
   if (!summary || !data) {
     return (
       <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center">
-        <p className="text-sm text-white/70">No Garmin data synced yet.</p>
+        <p className="text-sm text-white/70">No Strava data synced yet.</p>
         <p className="mt-2 text-xs text-white/40">
-          The sync runs twice daily from GitHub Actions. Locally: <code className="font-mono">npm run garmin:sync</code>.
+          Ask Claude to sync Strava, then <code className="font-mono">npm run strava:publish</code>.
         </p>
       </div>
     );
@@ -193,11 +194,11 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
           ))}
         </div>
         <p className="inline-flex items-center gap-1.5 text-[11px] font-mono text-white/35">
-          <RefreshCw size={11} /> Garmin synced {ago(summary.generatedAt)}
+          <RefreshCw size={11} /> Strava synced {ago(summary.generatedAt)}
         </p>
       </div>
 
-      <RecoveryBadge flag={flag} />
+      {data.showWellness ? <RecoveryBadge flag={flag} /> : null}
 
       {/* KPI tiles */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -227,6 +228,8 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
         />
         <Tile label="Longest run" value={`${fmtKm(now.longestRunKm)} km`} sub={<Delta now={now.longestRunKm} prev={prev.longestRunKm} unit=" km" dp={1} />} />
         <Tile label="Training time" value={hhmm(now.timeSec)} sub={<span className="text-white/40">h:mm, all sports</span>} />
+        {data.showWellness ? (
+          <>
         <Tile
           label="Resting HR"
           value={now.restingHr === null ? "—" : `${Math.round(now.restingHr)}`}
@@ -238,6 +241,14 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
           value={now.sleepHours === null ? "—" : `${now.sleepHours.toFixed(1)} h`}
           sub={<Delta now={now.sleepHours} prev={prev.sleepHours} unit=" h" dp={1} />}
         />
+          </>
+        ) : (
+          <>
+            <Tile label="Strength sessions" value={`${now.strength}`} sub={<Delta now={now.strength} prev={prev.strength} unit="" />} />
+            <Tile label="Other cardio" value={hhmm(now.crossSec)} sub={<span className="text-white/40">h:mm · ski, hike, bike, erg</span>} />
+            <Tile label="Run time" value={hhmm(now.runSec)} sub={<Delta now={now.runSec / 3600} prev={prev.runSec / 3600} unit=" h" dp={1} />} />
+          </>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -262,7 +273,7 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
         </Panel>
 
         {/* Intensity */}
-        <Panel title="Intensity split · running" hint="Garmin HR zones · Z4 starts ~157 bpm">
+        <Panel title="Intensity split · running" hint="Plan HR zones (LTHR 173) · Z4 starts 163 bpm">
           {zoneTotal ? (
             <>
               <div className="flex h-4 w-full gap-[2px] overflow-hidden rounded">
@@ -327,7 +338,8 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
           )}
         </Panel>
 
-        {/* Recovery */}
+        {/* Recovery (only when the source carries HRV / sleep — Strava doesn't) */}
+        {data.showWellness ? (
         <Panel title="Recovery trends" hint={`Last ${Math.max(range, 14)} days`}>
           <div className="space-y-4">
             {(
@@ -366,6 +378,7 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
             })}
           </div>
         </Panel>
+        ) : null}
       </div>
 
       {/* Goal tracker */}
@@ -384,14 +397,14 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
             <p className="text-[11px] font-mono text-white/45">
               {data.effort
                 ? `${data.effort.effort} split · ${formatShortDate(data.effort.date)} · a floor, not race fitness`
-                : "No hard 5 km+ effort yet. The Jan 30 time trial sets it."}
+                : "No hard 5 km+ effort yet. The Mar 6 half sim sets it."}
             </p>
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-white/40">Needed</p>
-            <p className="mt-1 text-sm">Sub-1:20 half · VDOT {halfNeed.toFixed(1)}</p>
-            <p className="text-sm">2:50 marathon · VDOT {marNeed.toFixed(1)}</p>
-            <p className="text-[11px] font-mono text-white/45">gap from plan: {(halfNeed - week.vdot).toFixed(1)} pts</p>
+            <p className="mt-1 text-sm">{formatDuration(GOAL_TIMES.half)} half sim · VDOT {halfNeed.toFixed(1)}</p>
+            <p className="text-sm">{formatDuration(GOAL_TIMES.marathon)} marathon · VDOT {marNeed.toFixed(1)}</p>
+            <p className="text-[11px] font-mono text-white/45">gap from plan: {(marNeed - week.vdot).toFixed(1)} pts</p>
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-white/40">Next race</p>
@@ -446,7 +459,7 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
   );
 }
 
-/** Compact strip shown above the plan: this week's km vs plan + recovery flag. */
+/** Compact strip shown above the plan: this week's km vs plan + recovery flag (when there's wellness data). */
 export function TodayStrip({ summary, today }: { summary: TrainingSummary | null | undefined; today: string }) {
   if (!summary) return null;
   const week = season[weekIndexForDate(today)];
@@ -470,7 +483,7 @@ export function TodayStrip({ summary, today }: { summary: TrainingSummary | null
         </div>
         <p className="mt-1.5 text-[11px] text-white/40">Planned to date: {toDate.toFixed(0)} km</p>
       </div>
-      <RecoveryBadge flag={recoveryFlag(summary)} />
+      {hasWellness(summary) ? <RecoveryBadge flag={recoveryFlag(summary)} /> : null}
     </div>
   );
 }

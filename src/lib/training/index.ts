@@ -1,8 +1,9 @@
 import { tfuaWeeks } from "./archive";
 import type { BuiltWeek } from "./build";
 import { hyroxWeeks } from "./phases/00-hyrox";
-import { halfWeeks, resetWeeks } from "./phases/01-02-half";
-import { marathonWeeks, postVancouverWeeks } from "./phases/03-04-marathon";
+import { resetWeeks } from "./phases/01-reset";
+import { vancouverWeeks } from "./phases/02-vancouver";
+import { postVancouverWeeks } from "./phases/04-post-vancouver";
 import { summerResetWeeks, triWeeks, ultraWeeks } from "./phases/05-07-tri-ultra";
 import { races } from "./races";
 import type { Phase, Week } from "./types";
@@ -18,21 +19,14 @@ const blocks: { phase: Omit<Phase, "start" | "end">; weeks: BuiltWeek[] }[] = [
     weeks: tfuaWeeks,
   },
   {
-    phase: { id: "hyrox", name: "Hyrox sharpen", short: "Hyrox", summary: "Threshold, VO2 and two full sims into Hyrox on Dec 17. 52 → 60 km." },
+    phase: { id: "hyrox", name: "Hyrox sharpen", short: "Hyrox", summary: "Threshold, VO2 and station work. 52 → 60 km. Race moved from Dec 17 to Jan 30." },
     weeks: hyroxWeeks,
   },
   {
-    phase: { id: "reset", name: "Reset", short: "Reset", summary: "Recovery and base. Hill sprints, no workouts." },
+    phase: { id: "reset", name: "Reset", short: "Reset", summary: "Easy running and light lifting over the holidays." },
     weeks: resetWeeks,
   },
-  {
-    phase: { id: "half", name: "Half build", short: "Half", summary: "Threshold-led build to a sub-1:20 Hypothermic Half. ~60 km." },
-    weeks: halfWeeks,
-  },
-  {
-    phase: { id: "marathon", name: "Marathon build", short: "Marathon", summary: "Medium-long runs, 32–35 km long runs, goal-MP blocks. Peaks at 86 km." },
-    weeks: marathonWeeks,
-  },
+  ...vancouverPhases(),
   {
     phase: { id: "post-vancouver", name: "Recovery", short: "Recover", summary: "Two weeks of cross-training after Vancouver." },
     weeks: postVancouverWeeks,
@@ -50,6 +44,19 @@ const blocks: { phase: Omit<Phase, "start" | "end">; weeks: BuiltWeek[] }[] = [
     weeks: ultraWeeks,
   },
 ];
+
+/** The Vancouver plan's periods (from the spreadsheet) become timeline phases. */
+function vancouverPhases() {
+  const meta: Omit<Phase, "start" | "end">[] = [
+    { id: "foundation", name: "Foundation", short: "Found.", summary: "Bridge week + plan W1–2. Mile-pace 400s, 5K-pace 1 km reps, Hyrox station finishers. 62 → 73 km." },
+    { id: "speed", name: "Speed", short: "Speed", summary: "Plan W3–5. Hyrox on Sat Jan 30, then 2 km reps and the first MP long runs. 83 → 86 km." },
+    { id: "tempo", name: "Tempo", short: "Tempo", summary: "Plan W6–8. Half-pace and MP blocks, ending in a half-marathon simulation on Mar 6. 81 → 97 km." },
+    { id: "volume", name: "Volume", short: "Volume", summary: "Plan W9–13. Long runs 30 → 36 km, peaking with 24 km @ MP. 99 → 111 km." },
+    { id: "taper", name: "Taper", short: "Taper", summary: "Plan W14–15. Volume down, speed sessions back. 95 → 73 km." },
+    { id: "vancouver", name: "Vancouver race week", short: "Race", summary: "Plan W16. BMO Vancouver Marathon, Sun May 2." },
+  ];
+  return meta.map((phase) => ({ phase, weeks: vancouverWeeks.filter((w) => w.phaseId === phase.id) }));
+}
 
 export const season: Week[] = blocks.flatMap((b) => b.weeks).map((w, i) => ({ ...w, number: i + 1 }));
 
@@ -73,9 +80,9 @@ export function nextRace(iso: string) {
 }
 
 export const goals = {
-  hyrox: "Sub-60:00 Pro · Dec 17, 2026",
-  half: "Sub-1:20 Hypothermic Half · Feb 28, 2027",
-  marathon: "Sub-3 → 2:50 Vancouver · May 2, 2027",
+  hyrox: "Sub-60:00 Pro · Sat Jan 30, 2027",
+  halfSim: "Half sim @ 3:40–3:45/km (~1:18) · Mar 6, 2027",
+  marathon: "Sub-2:50 → ~2:47 Vancouver · May 2, 2027",
 };
 
 export const principles = [
@@ -84,8 +91,12 @@ export const principles = [
     body: "Roughly 80% of running time is easy (HR ≤ 150), 20% is quality. If an easy day feels like work, it's too fast. HR beats pace on easy days, every time.",
   },
   {
-    title: "Paces follow fitness",
-    body: "Every pace on this page comes from a VDOT number. When a race or time trial says you're fitter, the VDOT goes up and every session updates. Train at current fitness; goal pace only appears in race-sim sessions.",
+    title: "Two kinds of pace",
+    body: "From Jan 11 the quality sessions use the Vancouver plan's fixed zones: mile, 5K, 10K, half and marathon pace. Easy runs still come from VDOT and the HR cap. If the fixed zones feel out of reach in the first weeks, run the slow end of the band and send Claude the splits.",
+  },
+  {
+    title: "Three strength sessions",
+    body: "Monday: major lift A, heavy lower body plus pull, on the no-run day. Wednesday: stability, mobility and core after the easy run. Thursday: major lift B, upper body led, after the quality run. Legs stay light from Thursday so Saturday's long run isn't compromised.",
   },
   {
     title: "Threshold is the engine",
@@ -93,7 +104,7 @@ export const principles = [
   },
   {
     title: "Recovery flag",
-    body: "HRV below your Garmin baseline and resting HR up ≥ 5 bpm on the same morning: swap that day's quality for easy. Two days in a row: take the next day off. The dashboard shows the flag.",
+    body: "HRV below your watch's baseline and resting HR up ≥ 5 bpm on the same morning: swap that day's quality for easy. Two days in a row: take the next day off. Check it on the watch each morning — Strava doesn't carry HRV or sleep, so the dashboard can't.",
   },
   {
     title: "Shin insurance",

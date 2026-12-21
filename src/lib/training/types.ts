@@ -13,10 +13,11 @@ export type SessionKind =
 
 /**
  * Pace keys resolve to live min/km bands from the week's VDOT (see paces.ts).
- * HMG / MG are fixed goal paces (sub-1:20 half, 2:50 marathon); BY is backyard pace.
+ * HMG / MG are fixed goal paces; BY is backyard pace. P1–PM are the fixed
+ * mile / 5K / 10K / half / marathon zones from the Vancouver plan spreadsheet.
  * Any session string may also contain `{KEY}` tokens, rendered the same way.
  */
-export type PaceKey = "E" | "M" | "HMP" | "T" | "I" | "R" | "HMG" | "MG" | "BY";
+export type PaceKey = "E" | "M" | "HMP" | "T" | "I" | "R" | "HMG" | "MG" | "BY" | "P1" | "P5" | "P10" | "PH" | "PM";
 
 export interface Exercise {
   name: string;

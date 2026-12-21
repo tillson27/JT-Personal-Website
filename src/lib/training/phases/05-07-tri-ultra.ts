@@ -28,7 +28,7 @@ import type { Session, WeekType } from "../types";
 /*
  * Phase 5 — IRONMAN 70.3 (May 17 → Jul 25), Phase 6 — recovery (Jul 26 → Aug 8),
  * Phase 7 — Ultra/trail (Aug 9 → Oct 3). Written in full but marked
- * provisional: re-tune at each phase boundary from Garmin data (FTP, CSS,
+ * provisional: re-tune at each phase boundary from Strava data (FTP, CSS,
  * run volume tolerance). Bike numbers are % of the FTP tested in week 1;
  * swim numbers are per 100 m relative to the CSS tested in week 1.
  */
@@ -429,7 +429,7 @@ export const ultraWeeks: BuiltWeek[] = [
     vdot: V,
     provisional: true,
     focus: "Season close · unstructured",
-    notes: "Off-season begins. Move however you like for two weeks, then a season review with Claude using the full year of Garmin data to plan 2028.",
+    notes: "Off-season begins. Move however you like for two weeks, then a season review with Claude using the full year of Strava data to plan 2028.",
     days: [
       { focus: "Off", pm: rest() },
       { focus: "Walk / swim", am: swim("Easy swim", 1500, "For fun") },
@@ -437,7 +437,7 @@ export const ultraWeeks: BuiltWeek[] = [
       { focus: "Off", pm: rest() },
       { focus: "Hike", am: hike("90 min") },
       { focus: "Easy run (optional)", am: easyRun(8) },
-      { focus: "Season review", pm: { kind: "recovery", title: "Season review", notes: "Pull the year's Garmin summary and plan 2028." } },
+      { focus: "Season review", pm: { kind: "recovery", title: "Season review", notes: "Pull the year's Strava summary and plan 2028." } },
     ],
   }),
 ];

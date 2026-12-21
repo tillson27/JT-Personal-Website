@@ -6,7 +6,7 @@ import WorkoutsGate from "@/components/workouts/WorkoutsGate";
 import DayCard from "@/components/workouts/DayCard";
 import SeasonTimeline from "@/components/workouts/SeasonTimeline";
 import Dashboard, { TodayStrip } from "@/components/workouts/Dashboard";
-import { fetchSummary, trainedDates } from "@/lib/training/garmin";
+import { fetchSummary, trainedDates } from "@/lib/training/summary";
 import { useQuery } from "@tanstack/react-query";
 import { weekTypeMeta } from "@/components/workouts/weekTypes";
 import {
@@ -57,7 +57,7 @@ function loadCompleted(): Set<string> {
   }
 }
 
-const PACE_ROWS: PaceKey[] = ["E", "M", "HMP", "T", "I", "R", "HMG", "MG"];
+const PACE_ROWS: PaceKey[] = ["E", "M", "T", "I", "P1", "P5", "P10", "PH", "PM"];
 
 export default function Workouts() {
   const [authed, setAuthed] = useState<boolean>(() => checkAuth());
@@ -233,9 +233,9 @@ export default function Workouts() {
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-widest text-white/40 font-mono mb-1">
-                    Half Marathon
+                    Half-marathon sim
                   </p>
-                  <p className="text-base font-medium">{goals.half}</p>
+                  <p className="text-base font-medium">{goals.halfSim}</p>
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-widest text-white/40 font-mono mb-1">
@@ -368,7 +368,7 @@ export default function Workouts() {
             </span>
             {week.provisional ? (
               <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-white/45">
-                Provisional · re-tuned from Garmin data
+                Provisional · re-tuned from Strava data
               </span>
             ) : null}
             <p className="w-full text-sm text-white/60">{week.focus}</p>

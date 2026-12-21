@@ -22,7 +22,6 @@ import {
   liftSession,
   longRun,
   mobility,
-  raceSession,
   recoveryCardio,
   rest,
   shakeoutRun,
@@ -36,7 +35,7 @@ import {
  * Phase 0 — Hyrox sharpen (Nov 2 → Dec 20, 2026). Continues the TFUA base
  * (Sep 14 → Nov 1), re-based on Garmin: the real base is ~45–50 km, not 60.
  * Lift order follows Josh's habit: Sun push · Mon pull · Tue push B ·
- * Wed legs · Thu pull B. Race is Thu Dec 17.
+ * Wed legs · Thu pull B. The race was planned for Thu Dec 17 and moved to Jan 30.
  */
 
 const P = "hyrox";
@@ -198,11 +197,11 @@ export const hyroxWeeks: BuiltWeek[] = [
 
   buildWeek(P, {
     start: "2026-12-14",
-    type: "race",
+    type: "recovery",
     vdot: V,
-    focus: "RACE WEEK · Hyrox Thu Dec 17",
+    focus: "Hyrox postponed to Jan 30 · easy week",
     notes:
-      "Nothing creates fatigue this week. Monday and Tuesday keep the legs awake; Wednesday is almost nothing. Thursday you race. Friday–Sunday is recovery — the 2027 season starts Monday Dec 21 with a reset week.",
+      "Planned as Hyrox race week. The race moved to Sat Jan 30, 2027, so this became an easy week; the Jan 30 race is now built into the Vancouver plan.",
     days: [
       {
         focus: "Activation + Easy Z2 + strides",
@@ -217,15 +216,15 @@ export const hyroxWeeks: BuiltWeek[] = [
       },
       { focus: "Mobility + Shakeout", am: mobility(15, "Hips, ankles, T-spine. Lay out race kit."), pm: shakeoutRun(3) },
       {
-        focus: "RACE DAY · Hyrox · Sub-60",
-        am: raceSession(
-          "RACE · Hyrox Pro · Sub-60:00",
-          8,
-          "Runs 1–3 at 4:05, not faster — you'll be grateful at the lunges. SkiErg: efficient, don't blow up. Sled: lean in, grind. Burpees: rhythm. Row: lats. Carry: tall. Lunges: brace. Wall balls: sets of 15–20, short breaks. Last km is everything you have.",
+        focus: "Hyrox postponed → Jan 30 · easy day",
+        am: hyroxSession(
+          "Hyrox postponed",
+          "—",
+          [],
+          "The Dec 17 race moved to Sat Jan 30, 2027. Easy movement today (hike, walk or easy spin).",
         ),
-        pm: recoveryCardio(15, "Easy cool-down spin or walk. Protein + carbs within the hour."),
       },
-      { focus: "Post-race recovery", pm: { kind: "recovery", title: "Walk, eat, celebrate", duration: "30–45 min", notes: "Rest is the workout. Easy walk if the legs want to move." } },
+      { focus: "Recovery", pm: { kind: "recovery", title: "Walk or easy movement", duration: "30–45 min", notes: "Easy walk if the legs want to move." } },
       { focus: "Recovery run (optional)", am: shakeoutRun(5, "Only if the legs feel good — otherwise walk. Zero pressure.") },
       { focus: "Rest", pm: rest("Rest", "Full rest or light mobility. Well earned.") },
     ],

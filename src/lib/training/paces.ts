@@ -51,12 +51,28 @@ export const DISTANCES = {
 /* -------------------------------------------------------------------------- */
 
 export const GOAL_TIMES = {
-  half: 80 * 60, // sub-1:20 — Hypothermic Half
-  marathon: 170 * 60, // 2:50 — Vancouver
+  half: 78 * 60, // ~1:18 — Mar 6 half-marathon simulation (plan HM band 3:40–3:45/km)
+  marathon: 167 * 60, // ~2:47 — Vancouver (plan MP band 3:55–4:00/km)
 } as const;
 
 /**
- * LTHR-based running zones from Garmin (LTHR 173, max 196, resting ~51).
+ * Fixed pace zones from the Vancouver marathon plan spreadsheet (Jan 11 → May 2).
+ * Unlike the VDOT bands these don't move with fitness — they are the plan's targets.
+ *   Mile  · 200–800 m repeats      5K   · 1 km repeats
+ *   10K   · 2 km repeats           Half · 5 km repeats, short tempo
+ *   Marathon · 5 km+ repeats, long tempo, MP blocks in long runs
+ */
+export const PLAN_BANDS = {
+  P1: { fast: 3 * 60 + 5, slow: 3 * 60 + 10 },
+  P5: { fast: 3 * 60 + 20, slow: 3 * 60 + 25 },
+  P10: { fast: 3 * 60 + 30, slow: 3 * 60 + 35 },
+  PH: { fast: 3 * 60 + 40, slow: 3 * 60 + 45 },
+  PM: { fast: 3 * 60 + 55, slow: 4 * 60 },
+} as const;
+
+/**
+ * LTHR-based running zones (LTHR 173, max 196, resting ~51). The Strava
+ * summary computes time-in-zone against these, not Strava's max-HR zones.
  * "Z2" in the plan means HR ≤ 150 or the E band — whichever is slower.
  */
 export const HR_ZONES = [
@@ -87,9 +103,14 @@ export const PACE_LABELS: Record<PaceKey, string> = {
   T: "Threshold",
   I: "Interval (VO2)",
   R: "Repetition",
-  HMG: "Sub-1:20 goal",
-  MG: "2:50 goal",
+  HMG: "Half sim goal (~1:18)",
+  MG: "Marathon goal (~2:47)",
   BY: "Backyard",
+  P1: "Plan · mile pace",
+  P5: "Plan · 5K pace",
+  P10: "Plan · 10K pace",
+  PH: "Plan · half pace",
+  PM: "Plan · marathon pace",
 };
 
 const band = (center: number, minus: number, plus: number): PaceBand => ({
@@ -111,6 +132,7 @@ export function paceBands(vdot: number): Record<PaceKey, PaceBand> {
     HMG: band(GOAL_TIMES.half / 21.0975, 2, 2),
     MG: band(GOAL_TIMES.marathon / 42.195, 2, 2),
     BY: { fast: 6 * 60 + 30, slow: 7 * 60 },
+    ...PLAN_BANDS,
   };
 }
 
@@ -134,7 +156,7 @@ export function formatDuration(seconds: number): string {
   return `${h ? `${h}:` : ""}${mm}:${s.toString().padStart(2, "0")}`;
 }
 
-const TOKEN = /\{(E|M|HMP|T|I|R|HMG|MG|BY)\}/g;
+const TOKEN = /\{(E|M|HMP|T|I|R|HMG|MG|BY|P1|P5|P10|PH|PM)\}/g;
 
 /** Replace `{T}`-style tokens with live pace bands for the given VDOT. */
 export function renderPaceTokens(text: string, vdot: number): string {

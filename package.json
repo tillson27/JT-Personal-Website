@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "garmin:sync": "node --env-file-if-exists=.env scripts/garmin-sync.ts",
+    "strava:build": "node scripts/strava-sync.ts",
+    "strava:publish": "node scripts/strava-sync.ts --publish",
     "type-check": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {
