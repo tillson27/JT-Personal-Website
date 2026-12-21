@@ -1,4 +1,4 @@
-import type { Exercise, Finisher, Session } from "./types";
+import type { Exercise, Finisher, Session, Step } from "./types";
 import { Z2_CAP } from "./paces";
 
 /*
@@ -303,6 +303,8 @@ export const HYROX_FULL_SIM: Exercise[] = [
 
 const mins = (km: number, perKm = 5.4) => `${Math.round(km * perKm)} min`;
 
+const easySteps = (km: number): Step[] => [{ kind: "easy", km, pace: "E" }];
+
 export const liftSession = (
   title: string,
   exercises: Exercise[],
@@ -355,6 +357,7 @@ export const easyRun = (km: number, notes?: string): Session => ({
   title: "Easy Z2 run",
   distance: `${km} km`,
   km,
+  steps: easySteps(km),
   pace: "E",
   zone: Z2_CAP,
   duration: mins(km),
@@ -366,6 +369,10 @@ export const stridesRun = (km: number, strides = 6, notes?: string): Session => 
   title: `Easy Z2 + ${strides} strides`,
   distance: `${km} km`,
   km,
+  steps: [
+    { kind: "easy", km: km - 1, pace: "E" },
+    { kind: "strides", sec: 20, repeat: strides, pace: "R", recover: { sec: 60, label: "walk back" } },
+  ],
   pace: "E",
   zone: Z2_CAP,
   duration: mins(km),
@@ -378,6 +385,7 @@ export const shakeoutRun = (km: number, notes?: string): Session => ({
   title: "Shakeout",
   distance: `${km} km`,
   km,
+  steps: easySteps(km),
   pace: "E",
   zone: "HR < 140",
   duration: mins(km, 5.7),
@@ -389,6 +397,7 @@ export const recoveryRun = (km: number, notes?: string): Session => ({
   title: "Recovery run",
   distance: `${km} km`,
   km,
+  steps: easySteps(km),
   pace: "E",
   zone: "HR < 140",
   duration: mins(km, 5.8),
@@ -400,6 +409,7 @@ export const longRun = (km: number, notes?: string, title?: string): Session => 
   title: title ?? `Long run · ${km} km`,
   distance: `${km} km`,
   km,
+  steps: easySteps(km),
   pace: "E",
   zone: Z2_CAP,
   duration: mins(km, 5.3),
@@ -413,6 +423,7 @@ export const mediumLong = (km: number, notes?: string): Session => ({
   title: `Medium-long run · ${km} km`,
   distance: `${km} km`,
   km,
+  steps: easySteps(km),
   pace: "E",
   zone: Z2_CAP,
   duration: mins(km, 5.2),
@@ -426,13 +437,14 @@ export const workout = (
   title: string,
   km: number,
   intervals: string,
-  opts?: { pace?: Session["pace"]; notes?: string; zone?: string; duration?: string },
+  opts?: { pace?: Session["pace"]; notes?: string; zone?: string; duration?: string; steps?: Step[] },
 ): Session => ({
   kind: "run",
   title,
   distance: `${km} km`,
   km,
   intervals,
+  steps: opts?.steps,
   pace: opts?.pace,
   zone: opts?.zone,
   duration: opts?.duration ?? mins(km, 4.9),
@@ -612,6 +624,7 @@ export const raceSession = (title: string, km: number, notes: string, pace?: Ses
   title,
   distance: `${km} km`,
   km,
+  steps: pace ? [{ kind: "work", km, pace }] : undefined,
   pace,
   notes,
 });

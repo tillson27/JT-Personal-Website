@@ -31,6 +31,23 @@ export interface Finisher {
   notes?: string;
 }
 
+/**
+ * One block of a structured run, for the Today card's workout bar and step
+ * list. A step with `repeat` is a rep group: `repeat` × (work + recover).
+ */
+export interface Step {
+  kind: "warmup" | "work" | "cooldown" | "easy" | "strides" | "steady";
+  /** Distance of one rep (or of the whole step), km. */
+  km?: number;
+  /** Duration of one rep when it's timed (strides), seconds. */
+  sec?: number;
+  pace?: PaceKey;
+  /** Free-text target when there's no pace key (e.g. "~4:20/km"). */
+  target?: string;
+  repeat?: number;
+  recover?: { sec?: number; km?: number; label: string };
+}
+
 export interface Session {
   kind: SessionKind;
   title: string;
@@ -42,6 +59,8 @@ export interface Session {
   pace?: PaceKey;
   rpe?: string;
   intervals?: string;
+  /** Structured version of the session for the Today card. Optional. */
+  steps?: Step[];
   exercises?: Exercise[];
   finisher?: Finisher;
   notes?: string;

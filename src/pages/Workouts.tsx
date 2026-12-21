@@ -5,7 +5,8 @@ import { ArrowLeft, ChevronDown, LogOut, Target } from "lucide-react";
 import WorkoutsGate from "@/components/workouts/WorkoutsGate";
 import DayCard from "@/components/workouts/DayCard";
 import SeasonTimeline from "@/components/workouts/SeasonTimeline";
-import Dashboard, { TodayStrip } from "@/components/workouts/Dashboard";
+import Dashboard from "@/components/workouts/Dashboard";
+import { TodayCard, WeekStrip } from "@/components/workouts/TodayCard";
 import { fetchSummary, trainedDates } from "@/lib/training/summary";
 import { useQuery } from "@tanstack/react-query";
 import { weekTypeMeta } from "@/components/workouts/weekTypes";
@@ -61,7 +62,11 @@ const PACE_ROWS: PaceKey[] = ["E", "M", "T", "I", "P1", "P5", "P10", "PH", "PM"]
 
 export default function Workouts() {
   const [authed, setAuthed] = useState<boolean>(() => checkAuth());
-  const today = useMemo(() => todayIso(), []);
+  // ?date=YYYY-MM-DD previews the page as if it were that day.
+  const today = useMemo(() => {
+    const q = new URLSearchParams(window.location.search).get("date");
+    return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : todayIso();
+  }, []);
   const currentWeekIdx = useMemo(() => weekIndexForDate(today), [today]);
   // Always open on the current week; the stored week is only a same-day convenience.
   const [selected, setSelected] = useState<number>(() => {
@@ -149,17 +154,27 @@ export default function Workouts() {
   const week = weeks[selected];
   const bands = useMemo(() => paceBands(week.vdot), [week.vdot]);
 
-  const todayRef = useRef<HTMLDivElement | null>(null);
-  const scrolledToTodayRef = useRef(false);
+  const currentWeek = weeks[currentWeekIdx];
+  const todayDay = currentWeek.days.find((d) => d.date === today);
+  const nextDay = useMemo(() => {
+    const all = weeks.flatMap((w) => w.days);
+    const i = all.findIndex((d) => d.date === today);
+    return i >= 0 ? all[i + 1] : undefined;
+  }, [today]);
+  const isDone = useCallback((date: string) => completed.has(date) || logged.has(date), [completed, logged]);
 
+  // Jump the week view to a date's week, then scroll its day card into view.
+  const pendingScroll = useRef<string | null>(null);
+  const seeDay = useCallback((date: string) => {
+    pendingScroll.current = date;
+    setSelected(weekIndexForDate(date));
+  }, []);
   useEffect(() => {
-    if (!authed) return;
-    if (scrolledToTodayRef.current) return;
-    if (selected !== currentWeekIdx) return;
-    if (!todayRef.current) return;
-    todayRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
-    scrolledToTodayRef.current = true;
-  }, [authed, selected, currentWeekIdx]);
+    const date = pendingScroll.current;
+    if (!date) return;
+    pendingScroll.current = null;
+    document.getElementById(`day-${date}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [selected]);
 
   if (!authed) {
     return <WorkoutsGate onAuthenticated={handleAuthenticated} />;
@@ -181,7 +196,7 @@ export default function Workouts() {
               Training Log
             </h1>
             <p className="mt-1 text-sm text-white/50">
-              2026–27 season · Hyrox → Half → Vancouver → 70.3 → La Cloche
+              2026–27 season · Hyrox → Vancouver → 70.3 → La Cloche
             </p>
           </div>
           <button
@@ -213,7 +228,7 @@ export default function Workouts() {
               </p>
               {!goalsOpen ? (
                 <p className="hidden truncate text-xs text-white/60 sm:block">
-                  Sub-60 Hyrox · Sub-1:20 Half · 2:50 Marathon
+                  Sub-60 Hyrox · Sub-2:50 Vancouver
                 </p>
               ) : null}
             </div>
@@ -269,7 +284,20 @@ export default function Workouts() {
           <Dashboard summary={summaryQuery.data} today={today} isLoading={summaryQuery.isLoading} />
         ) : (
         <>
-        <TodayStrip summary={summaryQuery.data} today={today} />
+        {todayDay ? (
+          <>
+            <TodayCard
+              week={currentWeek}
+              day={todayDay}
+              next={nextDay}
+              summary={summaryQuery.data}
+              done={isDone(today)}
+              onToggleDone={() => toggleCompleted(today)}
+              onSeeDay={seeDay}
+            />
+            <WeekStrip week={currentWeek} today={today} summary={summaryQuery.data} isDone={isDone} onSeeDay={seeDay} />
+          </>
+        ) : null}
 
         <SeasonTimeline today={today} selectedWeek={selected} onSelectWeek={setSelected} />
 
@@ -383,7 +411,7 @@ export default function Workouts() {
           {week.days.map((day) => {
             const isToday = day.date === today && selected === currentWeekIdx;
             return (
-              <div key={day.day} ref={isToday ? todayRef : undefined}>
+              <div key={day.day} id={`day-${day.date}`} className="scroll-mt-6">
                 <DayCard
                   day={day}
                   vdot={week.vdot}

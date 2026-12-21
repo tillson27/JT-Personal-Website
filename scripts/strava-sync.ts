@@ -3,7 +3,12 @@
  *
  *   npm run strava:build                 # data/strava/import.json → public/data/training-summary.json
  *   npm run strava:publish               # same, then upload to S3 + invalidate CloudFront
- *   node scripts/strava-sync.ts --in <file> --out <file> [--publish]
+ *   npm run strava:commit-build          # cloud task: → data/training-summary.json (committed; CI publishes)
+ *   node scripts/strava-sync.ts --in <file> --out <file> [--merge <prev summary>] [--publish]
+ *
+ * --merge reuses HR data (avg/max HR, time in zone) from a previous summary for
+ * activities the import has no HR stream for, so a daily refresh only needs
+ * streams for new runs.
  *
  * Strava data reaches this repo only through a Claude session with the Strava
  * connector: Claude pulls activities, best efforts and low-resolution HR
@@ -19,7 +24,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 const args = process.argv.slice(2);
@@ -28,6 +33,7 @@ const arg = (name: string, fallback: string) => {
   return resolve(i >= 0 ? args[i + 1] : fallback);
 };
 const IN = arg("--in", "data/strava/import.json");
+const MERGE = args.includes("--merge") ? arg("--merge", "") : null;
 const OUT = arg("--out", "public/data/training-summary.json");
 const PUBLISH = args.includes("--publish");
 
@@ -87,7 +93,21 @@ function hrStats(stream?: { time: number[]; heart_rate: number[] }) {
   return { zoneSec: zoneSec.map((s) => Math.round(s)), avgHr: total ? Math.round(weighted / total) : null, maxHr: max || null };
 }
 
-function build(src: Import) {
+interface PrevHr {
+  avgHr: number | null;
+  maxHr: number | null;
+  hrZoneSec: number[];
+}
+
+function previousHr(path: string | null): Map<string, PrevHr> {
+  const out = new Map<string, PrevHr>();
+  if (!path || !existsSync(path)) return out;
+  const prev = JSON.parse(readFileSync(path, "utf8")) as { activities?: (PrevHr & { start: string })[] };
+  for (const a of prev.activities ?? []) if (a.hrZoneSec?.length) out.set(a.start, { avgHr: a.avgHr, maxHr: a.maxHr, hrZoneSec: a.hrZoneSec });
+  return out;
+}
+
+function build(src: Import, prevHr: Map<string, PrevHr>) {
   const best = new Map<string, { k1: number | null; k5: number | null; k10: number | null }>();
   for (const [type, sec, id] of src.bestEfforts) {
     const b = best.get(id) ?? { k1: null, k5: null, k10: null };
@@ -101,7 +121,11 @@ function build(src: Import) {
       const sport = sportOf(sportType);
       const km = distanceM > 0 ? round(distanceM / 1000, 2) : null;
       const foot = sport === "run" || sport === "trail";
-      const hr = hrStats(src.hr[id]);
+      const fresh = hrStats(src.hr[id]);
+      const hr = fresh.zoneSec.length ? fresh : (() => {
+        const p = prevHr.get(startLocal);
+        return p ? { zoneSec: p.hrZoneSec, avgHr: p.avgHr, maxHr: p.maxHr } : fresh;
+      })();
       return {
         date: startLocal.slice(0, 10),
         start: startLocal,
@@ -132,11 +156,13 @@ function build(src: Import) {
   };
 }
 
-const summary = build(JSON.parse(readFileSync(IN, "utf8")) as Import);
+// Read the previous summary before OUT (which may be the same file) is overwritten.
+const summary = build(JSON.parse(readFileSync(IN, "utf8")) as Import, previousHr(MERGE));
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(summary) + "\n");
 const runKm = summary.activities.filter((a) => a.sport === "run" || a.sport === "trail").reduce((s, a) => s + (a.km ?? 0), 0);
-console.log(`Wrote ${OUT}: ${summary.activities.length} activities, ${runKm.toFixed(1)} run km, ${summary.range.activitiesFrom} → ${summary.range.to}`);
+const withHr = summary.activities.filter((a) => a.hrZoneSec.length).length;
+console.log(`Wrote ${OUT}: ${summary.activities.length} activities (${withHr} with HR), ${runKm.toFixed(1)} run km, ${summary.range.activitiesFrom} → ${summary.range.to}`);
 
 if (PUBLISH) {
   const aws = (...a: string[]) => execFileSync("aws", a, { stdio: "inherit" });

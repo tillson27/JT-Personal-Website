@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { AlertTriangle, CheckCircle2, CircleSlash, HeartPulse, RefreshCw } from "lucide-react";
-import { addDays, daysBetween, formatShortDate, nextRace, season, weekIndexForDate, dayKm } from "@/lib/training";
+import { addDays, daysBetween, formatShortDate, nextRace, season, weekIndexForDate } from "@/lib/training";
 import {
   EFFICIENCY_HR,
   bestEffortVdot,
@@ -455,35 +455,6 @@ export default function Dashboard({ summary, today, isLoading }: { summary: Trai
           </table>
         </div>
       </Panel>
-    </div>
-  );
-}
-
-/** Compact strip shown above the plan: this week's km vs plan + recovery flag (when there's wellness data). */
-export function TodayStrip({ summary, today }: { summary: TrainingSummary | null | undefined; today: string }) {
-  if (!summary) return null;
-  const week = season[weekIndexForDate(today)];
-  const done = summary.activities
-    .filter((a) => isFoot(a) && a.date >= week.startDate && a.date <= today)
-    .reduce((s, a) => s + (a.km ?? 0), 0);
-  const toDate = week.days.filter((d) => d.date <= today).reduce((s, d) => s + dayKm(d, true), 0);
-  const total = week.plannedKm + week.raceKm;
-  const pctDone = total ? Math.min(100, (done / total) * 100) : 0;
-  return (
-    <div className="mb-8 grid gap-3 sm:grid-cols-2">
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-white/40">This week · run km</p>
-          <p className="font-mono text-xs text-white/60 tabular-nums">
-            {done.toFixed(1)} / {total.toFixed(0)} km
-          </p>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded bg-white/5">
-          <div className="h-full rounded" style={{ width: `${pctDone}%`, background: C.actual }} />
-        </div>
-        <p className="mt-1.5 text-[11px] text-white/40">Planned to date: {toDate.toFixed(0)} km</p>
-      </div>
-      {hasWellness(summary) ? <RecoveryBadge flag={recoveryFlag(summary)} /> : null}
     </div>
   );
 }
