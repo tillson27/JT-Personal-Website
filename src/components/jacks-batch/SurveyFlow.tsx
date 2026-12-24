@@ -1,14 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
 import { messageFor, savePhoto, saveSurvey } from "@/lib/jacks-batch/api";
 import { toCardPhoto } from "@/lib/jacks-batch/photo";
-import { isAnswered, stepsFor, type Option, type Step } from "@/lib/jacks-batch/survey";
-import type { BatchState, Stay, Survey } from "@/lib/jacks-batch/types";
+import { CHIRP_EXAMPLES, isAnswered, stepsFor, type Option, type Step } from "@/lib/jacks-batch/survey";
+import { TITLES } from "@/lib/jacks-batch/titles";
+import type { BatchState, Survey } from "@/lib/jacks-batch/types";
+
+const LiveCard = lazy(() => import("./LiveCard"));
 
 interface Props {
   auth: string;
   state: BatchState;
   onDone: () => void;
+  /** Reload shared data, e.g. after losing a race for a title. */
+  onStale: () => Promise<unknown>;
   onCancel?: () => void;
 }
 
@@ -24,7 +29,7 @@ function loadDraft(state: BatchState): Survey {
   return state.me.survey ?? {};
 }
 
-export default function SurveyFlow({ auth, state, onDone, onCancel }: Props) {
+export default function SurveyFlow({ auth, state, onDone, onStale, onCancel }: Props) {
   const [answers, setAnswers] = useState<Survey>(() => loadDraft(state));
   const [stepId, setStepId] = useState("attending");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -38,6 +43,8 @@ export default function SurveyFlow({ auth, state, onDone, onCancel }: Props) {
   const step = steps[index];
   const last = index === steps.length - 1;
   const ready = isAnswered(step, answers, state);
+  // The card appears once there's something on it, and never for the guest.
+  const showCard = !state.me.isGuest && index >= steps.findIndex((s) => s.id === "sport") && step.id !== "ideas";
 
   useEffect(() => {
     try {
@@ -84,6 +91,10 @@ export default function SurveyFlow({ auth, state, onDone, onCancel }: Props) {
       }
       onDone();
     } catch (err) {
+      if (err instanceof Error && err.message === "title-taken") {
+        await onStale();
+        setStepId("title");
+      }
       setError(messageFor(err));
       setBusy(false);
     }
@@ -113,12 +124,21 @@ export default function SurveyFlow({ auth, state, onDone, onCancel }: Props) {
         <span className="text-sm tabular-nums text-[color:var(--stock-dim)]">{index + 1} of {steps.length}</span>
       </div>
 
-      <div className="flex-1 py-10">
+      {showCard ? (
+        <Suspense fallback={null}>
+          {/* Stays in view while choosing, but gets out of the way of the keyboard. */}
+          <div className={step.type === "choice" || step.type === "title" ? "sticky top-0 z-10" : ""}>
+          <LiveCard name={state.me.name} survey={answers} photo={photo ?? state.me.photo} />
+          </div>
+        </Suspense>
+      ) : null}
+
+      <div className={`flex-1 ${showCard ? "py-7" : "py-10"}`}>
         <p className="mb-2 text-[color:var(--stock-dim)]">{step.section}</p>
         <h1 ref={heading} tabIndex={-1} className="text-[2.75rem] !outline-none">{step.title}</h1>
         {step.help ? <p className="mt-3 text-[color:var(--stock-dim)]">{step.help}</p> : null}
         <div className="mt-8">
-          <StepBody step={step} answers={answers} patch={patch} stays={state.stays}
+          <StepBody step={step} answers={answers} patch={patch} state={state}
             photo={photo ?? state.me.photo} onPhoto={pickPhoto} />
         </div>
         {error ? <p role="alert" className="mt-5 text-[color:var(--alert)]">{error}</p> : null}
@@ -133,14 +153,15 @@ export default function SurveyFlow({ auth, state, onDone, onCancel }: Props) {
   );
 }
 
-function StepBody({ step, answers, patch, stays, photo, onPhoto }: {
+function StepBody({ step, answers, patch, state, photo, onPhoto }: {
   step: Step;
   answers: Survey;
   patch: (change: Partial<Survey>) => void;
-  stays: Stay[];
+  state: BatchState;
   photo: string | null;
   onPhoto: (file?: File) => void;
 }) {
+  const { stays } = state;
   if (step.type === "choice") {
     const options: Option[] = typeof step.options === "function" ? step.options(answers) : step.options;
     return (
@@ -176,6 +197,7 @@ function StepBody({ step, answers, patch, stays, photo, onPhoto }: {
                 <input {...shared} inputMode={f.numeric ? "numeric" : undefined}
                   onChange={(e) => patch({ [f.key]: f.numeric ? e.target.value.replace(/\D/g, "") : e.target.value })} />
               )}
+              {f.examples && !answers[f.key] ? <Examples lines={f.examples} onPick={(line) => patch({ [f.key]: line })} /> : null}
             </div>
           );
         })}
@@ -212,6 +234,31 @@ function StepBody({ step, answers, patch, stays, photo, onPhoto }: {
     );
   }
 
+  if (step.type === "title") {
+    const isTaken = (id: string) => Boolean(state.titles?.[id]) && state.titles![id].id !== state.me.id;
+    return (
+      <div className="space-y-2.5" role="group" aria-label={step.title}>
+        {[...TITLES].sort((a, b) => Number(isTaken(a.id)) - Number(isTaken(b.id))).map((t) => {
+          const owner = state.titles?.[t.id];
+          const taken = isTaken(t.id);
+          return (
+            <button key={t.id} type="button" className="jb-option !flex items-center gap-4" disabled={taken}
+              aria-pressed={answers.title === t.id} onClick={() => patch({ title: t.id })}>
+              <span aria-hidden className="h-10 w-7 shrink-0 border-2 border-white"
+                style={{ background: `linear-gradient(135deg, ${t.pop} 50%, ${t.ink} 50%)` }} />
+              <span>
+                <span className="block font-medium">{t.likely}</span>
+                <span className="block text-sm opacity-80">{taken ? `Taken by ${owner.name}` : t.name}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (step.type === "chirps") return <Chirps answers={answers} patch={patch} state={state} />;
+
   return (
     <div>
       {photo ? (
@@ -222,6 +269,58 @@ function StepBody({ step, answers, patch, stays, photo, onPhoto }: {
         <input type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files?.[0])} />
       </label>
       {!photo ? <p className="mt-4 text-[color:var(--stock-dim)]">No photo handy? Skip it and add one later.</p> : null}
+    </div>
+  );
+}
+
+function Examples({ lines, onPick }: { lines: string[]; onPick: (line: string) => void }) {
+  return (
+    <div className="mt-2">
+      <p className="text-sm text-[color:var(--stock-dim)]">Stuck? Tap one and make it yours.</p>
+      {lines.map((line) => (
+        <button key={line} type="button" onClick={() => onPick(line)}
+          className="flex min-h-11 w-full items-center text-left underline decoration-[color:var(--gold)] underline-offset-4">
+          {line}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const MAX_CHIRPS = 3;
+
+function Chirps({ answers, patch, state }: { answers: Survey; patch: (change: Partial<Survey>) => void; state: BatchState }) {
+  const saved = answers.chirps ?? [];
+  const rows = saved.length ? saved : [{ to: "", line: "" }];
+  const update = (i: number, change: Partial<(typeof rows)[number]>) =>
+    patch({ chirps: rows.map((r, n) => (n === i ? { ...r, ...change } : r)) });
+
+  return (
+    <div className="space-y-6">
+      {rows.map((row, i) => (
+        <div key={i} className="space-y-2.5">
+          <label htmlFor={`jb-chirp-to-${i}`} className="block font-medium">Who's it about?</label>
+          <select id={`jb-chirp-to-${i}`} className="jb-input" value={row.to} onChange={(e) => update(i, { to: e.target.value })}>
+            <option value="">Nobody</option>
+            {state.people
+              .filter((p) => p.id !== state.me.id && (p.id === row.to || !rows.some((r) => r.to === p.id)))
+              .map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          {row.to ? (
+            <>
+              <label htmlFor={`jb-chirp-${i}`} className="block pt-1 font-medium">Your chirp</label>
+              <input id={`jb-chirp-${i}`} className="jb-input" maxLength={90} value={row.line}
+                placeholder="Still owes me gas money from 2016" onChange={(e) => update(i, { line: e.target.value })} />
+              {!row.line ? <Examples lines={CHIRP_EXAMPLES} onPick={(line) => update(i, { line })} /> : null}
+            </>
+          ) : null}
+        </div>
+      ))}
+      {rows.length < MAX_CHIRPS && rows.every((r) => r.to && r.line.trim()) ? (
+        <button type="button" className="jb-btn jb-btn-quiet" onClick={() => patch({ chirps: [...rows, { to: "", line: "" }] })}>
+          Chirp someone else
+        </button>
+      ) : null}
     </div>
   );
 }

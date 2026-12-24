@@ -22,6 +22,7 @@ const store = {
   listPeople: async () => structuredClone(db.people),
   getConfig: async () => db.config,
   saveSurvey: async (id, survey) => { person(id).survey = survey; save(); },
+  setHiddenChirps: async (id, ids) => { person(id).hiddenChirps = ids; save(); },
   setPhotoKey: async (id, key) => { person(id).photoKey = key; save(); },
   failCount: async (key) => fails.get(key) ?? 0,
   addFail: async (key) => fails.set(key, (fails.get(key) ?? 0) + 1),

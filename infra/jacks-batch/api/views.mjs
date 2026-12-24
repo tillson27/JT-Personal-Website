@@ -60,6 +60,15 @@ export function buildState({ me, people, config, photoUrl }) {
   };
 
   if (!isGuest) {
+    // Titles are one of a kind, so everyone needs to see which are gone.
+    state.titles = Object.fromEntries(
+      people.filter((p) => p.survey?.title).map((p) => [p.survey.title, { id: p.id, name: p.name }]),
+    );
+    state.me.chirps = people.flatMap((p) =>
+      (p.survey?.chirps ?? [])
+        .filter((c) => c.to === me.id)
+        .map((c) => ({ from: p.id, name: p.name, line: c.line, hidden: (me.hiddenChirps ?? []).includes(p.id) })),
+    );
     state.ideas = people.flatMap((p) =>
       [
         ["Food", p.survey?.ideaFood],

@@ -26,6 +26,11 @@ export interface Survey {
   quizRide?: string;
   quizSunday?: string;
   quizBag?: string;
+  quizSong?: string;
+  quizText?: string;
+  title?: string;
+  selfChirp?: string;
+  chirps?: { to: string; line: string }[];
   ideaFood?: string;
   ideaGames?: string;
   ideaOther?: string;
@@ -62,8 +67,17 @@ export interface RosterEntry {
   done: boolean;
 }
 
+export interface Chirp {
+  from: string;
+  name: string;
+  line: string;
+  hidden: boolean;
+}
+
 export interface BatchState {
-  me: { id: string; name: string; isGuest: boolean; survey: Survey | null; photo: string | null };
+  me: { id: string; name: string; isGuest: boolean; survey: Survey | null; photo: string | null; chirps?: Chirp[] };
+  /** Claimed card titles, and who has them. Never sent to the guest. */
+  titles?: Record<string, { id: string; name: string }>;
   people: Person[];
   stays: Stay[];
   votes: { ballots: number; standings: { id: string; points: number; firsts: number }[] };

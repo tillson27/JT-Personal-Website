@@ -44,6 +44,7 @@ export function createAwsStore({ table, bucket }) {
       return people;
     },
     saveSurvey: (id, survey) => set(id, "survey", survey),
+    setHiddenChirps: (id, ids) => set(id, "hiddenChirps", ids),
     setPhotoKey: (id, key) => set(id, "photoKey", key),
     failCount: async (key) => (await get(failKey(key)))?.n ?? 0,
     addFail: (key) =>

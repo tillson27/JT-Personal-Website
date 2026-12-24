@@ -47,23 +47,33 @@
   display: block; width: 100%; min-height: 60px; padding: 0.875rem 1.125rem; text-align: left;
   border-radius: 8px; border: 1px solid var(--line); background: var(--felt-raised); font-size: 1.0625rem;
 }
-.jb-option:hover { border-color: var(--stock-dim); }
+.jb-option:disabled { opacity: 0.55; cursor: not-allowed; }
+.jb-option:not(:disabled):hover { border-color: var(--stock-dim); }
 .jb-option[aria-pressed="true"] { background: var(--stock); border-color: var(--stock); color: var(--ink); }
 
-/* Trading card, 2.5 x 3.5 in. Sizes use cqw so it scales from phone to print. */
-.jb-card { container-type: inline-size; width: 100%; max-width: 330px; aspect-ratio: 5 / 7; perspective: 1400px; }
+/* Trading card, 2.5 x 3.5 in. Sizes use cqw so it scales from a thumbnail to print. */
+.jb-card { container-type: inline-size; position: relative; width: 100%; max-width: 330px; aspect-ratio: 5 / 7; perspective: 1400px; }
 .jb-card-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); text-align: left; }
 .jb-card[data-flipped="true"] .jb-card-inner { transform: rotateY(180deg); }
-.jb-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4.5cqw; padding: 3cqw; background: var(--foil); background-size: 180% 180%; box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.7); }
+.jb-face { position: absolute; inset: 0; display: block; backface-visibility: hidden; border-radius: 3cqw; padding: 3.2cqw; background: #fbfaf5; box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.7); }
 .jb-face-back { transform: rotateY(180deg); }
-.jb-face-in { height: 100%; border-radius: 2.4cqw; overflow: hidden; background: var(--stock); color: var(--ink); display: flex; flex-direction: column; }
-.jb-photo { position: relative; flex: 1; min-height: 0; background: var(--sport); }
-.jb-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.jb-face-in { position: relative; display: block; height: 100%; overflow: hidden; color: var(--ink); }
+.jb-back { display: flex; flex-direction: column; background: #f1ead6; }
+.jb-window { position: absolute; inset: 7cqw 7cqw 25cqw; overflow: hidden; background: var(--pop-c); border: 1.4cqw solid #fff; box-shadow: 2.2cqw 2.2cqw 0 rgb(0 0 0 / 0.55); }
+.jb-window img { width: 100%; height: 100%; object-fit: cover; }
+.jb-burst { position: absolute; left: 1cqw; top: 1cqw; width: 25cqw; height: 25cqw; display: grid; place-items: center; transform: rotate(-9deg); }
+.jb-ribbon { position: absolute; right: 0; bottom: 27.5cqw; max-width: 84cqw; padding: 1.2cqw 4cqw 1.4cqw 5cqw; font-size: 5.6cqw; color: var(--ink); background: #fff; clip-path: polygon(3cqw 0, 100% 0, 100% 100%, 0 100%); }
+.jb-nameplate { position: absolute; left: 3cqw; right: 3cqw; bottom: 11.5cqw; padding: 1cqw 5cqw 1.8cqw; color: #fff; background: var(--ink-c); border: 1cqw solid #fff; transform: skewX(-9deg); box-shadow: 1.6cqw 1.6cqw 0 rgb(0 0 0 / 0.55); }
+.jb-nameplate .jb-display { padding-right: 1cqw; line-height: 1.1; }
+.jb-chip { padding: 0.5cqw 2.4cqw; background: rgb(0 0 0 / 0.72); }
+
+/* Briefly covers the number with how much it moved. */
+.jb-bump { position: absolute; right: 0; top: 0; min-width: 100%; text-align: right; background: var(--felt-deep); opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .jb-shake { animation: jb-shake 0.4s; }
-  .jb-card:hover .jb-face { animation: jb-foil 3s ease-in-out infinite alternate; }
+  .jb-bump { animation: jb-bump 1.3s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) { .jb-card-inner { transition: none; } }
 @keyframes jb-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-@keyframes jb-foil { to { background-position: 100% 100%; } }
+@keyframes jb-bump { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }

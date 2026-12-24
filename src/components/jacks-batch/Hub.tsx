@@ -1,6 +1,7 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { messageFor } from "@/lib/jacks-batch/api";
 import { voteClosed } from "@/lib/jacks-batch/survey";
-import type { BatchState, Person } from "@/lib/jacks-batch/types";
+import type { BatchState, Chirp, Person } from "@/lib/jacks-batch/types";
 
 const PlayerCard = lazy(() => import("./PlayerCard"));
 // BC is on permanent daylight time (UTC-7) from late 2026.
@@ -22,9 +23,50 @@ function Section({ title, aside, children }: { title: string; aside?: string; ch
   );
 }
 
+function MyChirps({ chirps, onHide }: { chirps: Chirp[]; onHide: (from: string, hidden: boolean) => Promise<unknown> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const toggle = async (c: Chirp) => {
+    setBusy(true);
+    setError("");
+    try {
+      await onHide(c.from, !c.hidden);
+    } catch (err) {
+      setError(messageFor(err));
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="mt-9">
+      <h3 className="text-2xl">What the boys said about you</h3>
+      <p className="mt-1 text-[color:var(--stock-dim)]">The first one left on goes on the back of your card. Take off any you don't like.</p>
+      <ul className="mt-3 divide-y divide-[color:var(--line)]">
+        {chirps.map((c) => (
+          <li key={c.from} className="flex items-center justify-between gap-4 py-2">
+            <span className={c.hidden ? "opacity-55" : ""}>
+              <span className="block break-words">{c.line}</span>
+              <span className="block text-sm text-[color:var(--stock-dim)]">{c.name}{c.hidden ? ", off your card" : ""}</span>
+            </span>
+            <button type="button" className="min-h-11 shrink-0 underline decoration-[color:var(--gold)] underline-offset-4" disabled={busy}
+              aria-label={`${c.hidden ? "Put back" : "Take off"} the chirp from ${c.name}`} onClick={() => toggle(c)}>
+              {c.hidden ? "Put back" : "Take off"}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {error ? <p role="alert" className="mt-2 text-[color:var(--alert)]">{error}</p> : null}
+    </div>
+  );
+}
+
 const list = (people: Person[]) => people.map((p) => p.name).join(", ");
 
-export default function Hub({ state, onEdit, onSignOut }: { state: BatchState; onEdit: () => void; onSignOut: () => void }) {
+export default function Hub({ state, onEdit, onHideChirp, onSignOut }: {
+  state: BatchState;
+  onEdit: () => void;
+  onHideChirp: (from: string, hidden: boolean) => Promise<unknown>;
+  onSignOut: () => void;
+}) {
   const { me, people, stays, votes, booking } = state;
   const days = Math.max(0, Math.ceil((START - Date.now()) / 86_400_000));
   const group = (a: Person["attending"]) => people.filter((p) => p.attending === a);
@@ -52,14 +94,15 @@ export default function Hub({ state, onEdit, onSignOut }: { state: BatchState; o
         <Section title="Your card">
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
             <Suspense fallback={<div className="jb-card" />}>
-              <PlayerCard name={me.name} survey={me.survey} photo={me.photo} />
+              <PlayerCard name={me.name} survey={me.survey} photo={me.photo} chirps={me.chirps} />
             </Suspense>
             <div className="sm:pt-4">
-              <p>Tap to flip it. Your answers set the stats, and the boys get their say later.</p>
+              <p>Tap to flip it. Your answers set the stats, and nobody else can have your title.</p>
               <p className="mt-3">Jack doesn't know about the cards. Keep it that way.</p>
               <button type="button" className="jb-btn jb-btn-quiet mt-5" onClick={onEdit}>Change my answers</button>
             </div>
           </div>
+          {me.chirps?.length ? <MyChirps chirps={me.chirps} onHide={onHideChirp} /> : null}
         </Section>
       ) : null}
 

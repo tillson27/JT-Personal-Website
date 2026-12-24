@@ -10,8 +10,10 @@ export const STATS: { key: StatKey; label: string }[] = [
   { key: "chaos", label: "Chaos" },
 ];
 
-const BASE = 68;
-const clamp = (n: number) => Math.min(99, Math.max(40, n));
+export type StatKeyed = Record<StatKey, number>;
+
+const BASE = 52;
+const clamp = (n: number) => Math.min(99, Math.max(35, n));
 
 export function surveyStats(survey: Survey): Record<StatKey, number> {
   const out = Object.fromEntries(STATS.map((s) => [s.key, BASE])) as Record<StatKey, number>;

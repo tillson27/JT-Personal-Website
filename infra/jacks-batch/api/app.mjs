@@ -82,8 +82,14 @@ export function createApp({ store, settings }) {
       const me = await session(token);
       const config = await store.getConfig();
       const stayIds = (config.stays ?? []).map((s) => s.id);
-      const survey = cleanSurvey(body.survey, { isGuest: Boolean(me.isGuest), stayIds });
+      const others = (await store.listPeople()).filter((p) => p.id !== me.id);
+      const survey = cleanSurvey(body.survey, {
+        isGuest: Boolean(me.isGuest),
+        stayIds,
+        targetIds: others.map((p) => p.id),
+      });
       if (!survey.attending) throw new HttpError(400, "missing-attending");
+      if (survey.title && others.some((p) => p.survey?.title === survey.title)) throw new HttpError(409, "title-taken");
       // Once voting ends, answers stay editable but the ballot is frozen.
       const closed = config.booking || (config.voteCloses && Date.now() > Date.parse(config.voteCloses));
       if (closed) {
@@ -91,6 +97,19 @@ export function createApp({ store, settings }) {
         else delete survey.stayRank;
       }
       await store.saveSurvey(me.id, survey);
+      return { ok: true };
+    },
+
+    // Anyone can take a chirp off his own card, or put it back.
+    async "PUT /chirp"({ token, body }) {
+      const me = await session(token);
+      if (me.isGuest) throw new HttpError(403, "not-allowed");
+      const from = await store.getPerson(String(body.from ?? ""));
+      if (!from) throw new HttpError(404, "unknown-person");
+      const hidden = new Set(me.hiddenChirps ?? []);
+      if (body.hidden) hidden.add(from.id);
+      else hidden.delete(from.id);
+      await store.setHiddenChirps(me.id, [...hidden]);
       return { ok: true };
     },
 

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Gate from "@/components/jacks-batch/Gate";
 import Hub from "@/components/jacks-batch/Hub";
 import SurveyFlow from "@/components/jacks-batch/SurveyFlow";
-import { fetchState, messageFor, token } from "@/lib/jacks-batch/api";
+import { fetchState, hideChirp, messageFor, token } from "@/lib/jacks-batch/api";
 import "@/components/jacks-batch/jacks-batch.css";
 
 export default function JacksBatch() {
@@ -56,6 +56,7 @@ export default function JacksBatch() {
     const state = query.data;
     body = editing || !state.me.survey ? (
       <SurveyFlow auth={auth} state={state}
+        onStale={() => query.refetch()}
         onCancel={state.me.survey ? () => setEditing(false) : undefined}
         onDone={async () => {
           await query.refetch();
@@ -63,7 +64,12 @@ export default function JacksBatch() {
           window.scrollTo(0, 0);
         }} />
     ) : (
-      <Hub state={state} onEdit={() => setEditing(true)} onSignOut={() => signIn(null)} />
+      <Hub state={state} onEdit={() => setEditing(true)} 
+        onHideChirp={async (from, hidden) => {
+          await hideChirp(auth, from, hidden);
+          await query.refetch();
+        }}
+        onSignOut={() => signIn(null)} />
     );
   } else if (query.isError && !signedOut) {
     body = (

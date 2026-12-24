@@ -48,6 +48,7 @@ const MESSAGES: Record<string, string> = {
   "wrong-password": "That's not the password. Hint: whose weekend is it?",
   "slow-down": "Too many tries. Wait 15 minutes and try again.",
   "signed-out": "You've been signed out. Sign in again to continue.",
+  "title-taken": "Someone just grabbed that one. Pick another.",
   "photo-too-big": "That photo is too big. Try a different one.",
   "not-a-photo": "That file didn't work as a photo. Try a JPG or a screenshot.",
   offline: "Couldn't connect. Check your signal and try again.",
@@ -68,6 +69,9 @@ export async function fetchState(auth: string): Promise<BatchState> {
 }
 
 export const saveSurvey = (auth: string, survey: Survey) => call("PUT", "/survey", { survey }, auth);
+
+export const hideChirp = (auth: string, from: string, hidden: boolean) =>
+  call("PUT", "/chirp", { from, hidden }, auth);
 
 export const savePhoto = (auth: string, dataUrl: string) =>
   call("PUT", "/photo", { jpeg: dataUrl.split(",")[1] }, auth);

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../../infra/jacks-batch/api/app.mjs";
 import { overall, STATS, surveyStats } from "@/lib/jacks-batch/stats";
 import { isAnswered, QUIZ, stepsFor } from "@/lib/jacks-batch/survey";
+import { TITLES } from "@/lib/jacks-batch/titles";
 import type { BatchState } from "@/lib/jacks-batch/types";
 
 const stays = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
@@ -12,6 +13,7 @@ interface Rec {
   name: string;
   isGuest?: boolean;
   photoKey?: string;
+  hiddenChirps?: string[];
   survey?: Record<string, unknown>;
 }
 
@@ -33,6 +35,7 @@ function setup(config: Record<string, unknown> = {}) {
       ...config,
     }),
     saveSurvey: async (id: string, s: Record<string, unknown>) => { find(id).survey = s; },
+    setHiddenChirps: async (id: string, ids: string[]) => { find(id).hiddenChirps = ids; },
     setPhotoKey: async (id: string, k: string) => { find(id).photoKey = k; },
     failCount: async (k: string) => fails.get(k) ?? 0,
     addFail: async (k: string) => { fails.set(k, (fails.get(k) ?? 0) + 1); },
@@ -79,7 +82,7 @@ describe("Jack's Batch data", () => {
     const { call, login, photos } = setup();
     const al = await login("al");
     await call("PUT", "/survey", {
-      survey: { attending: "in", nickname: "SECRET-NICK", sport: "hockey", story: "SECRET-STORY", signatureMove: "SECRET-MOVE", ideaOther: "SECRET-IDEA", dietary: "SECRET-DIET", quizLate: "SECRETQUIZ" },
+      survey: { attending: "in", nickname: "SECRET-NICK", sport: "hockey", story: "SECRET-STORY", signatureMove: "SECRET-MOVE", ideaOther: "SECRET-IDEA", dietary: "SECRET-DIET", quizLate: "SECRETQUIZ", title: "SECRETTITLE", selfChirp: "SECRET-SELF", chirps: [{ to: "guest", line: "SECRET-CHIRP" }] },
     }, al);
     await call("PUT", "/photo", { jpeg: Buffer.from([0xff, 0xd8, 0xff, 1]).toString("base64") }, al);
     expect(photos.size).toBe(1);
@@ -87,7 +90,7 @@ describe("Jack's Batch data", () => {
     const guest = await login("guest");
     await call("PUT", "/survey", { survey: { attending: "in", nickname: "x", ideaFood: "tacos" } }, guest);
     const seen = JSON.stringify((await call("GET", "/state", undefined, guest)).json);
-    expect(seen).not.toMatch(/SECRET|crewOnly|photo\?|nickname|"ideas"/);
+    expect(seen).not.toMatch(/SECRET|crewOnly|photo\?|nickname|"ideas"|"titles"|chirps/);
     expect((await call("PUT", "/photo", { jpeg: "/9j/" }, guest)).status).toBe(403);
 
     const crew = JSON.stringify((await call("GET", "/state", undefined, await login("bo"))).json);
@@ -101,6 +104,33 @@ describe("Jack's Batch data", () => {
     await call("PUT", "/survey", { id: "bo", survey: { attending: "in", admin: true, seats: "99" } }, await login("al"));
     expect(people[1].survey).toEqual({ attending: "in", seats: 8 });
     expect(people[2].survey).toBeUndefined();
+  });
+
+  it("gives each title to one person only", async () => {
+    const { call, login } = setup();
+    const al = await login("al");
+    const bo = await login("bo");
+    const claim = (t: string, title: string) => call("PUT", "/survey", { survey: { attending: "in", title } }, t);
+    expect((await claim(al, "closer")).status).toBe(200);
+    expect((await claim(al, "closer")).status).toBe(200);
+    expect((await claim(bo, "closer")).json.error).toBe("title-taken");
+    expect((await claim(al, "rerun")).status).toBe(200);
+    expect((await claim(bo, "closer")).status).toBe(200);
+  });
+
+  it("delivers chirps only to their target, who can take them off", async () => {
+    const { call, login, people } = setup();
+    const al = await login("al");
+    const chirps = [{ to: "bo", line: "Hi Bo" }, { to: "bo", line: "Again" }, { to: "al", line: "Me" }, { to: "nobody", line: "?" }];
+    await call("PUT", "/survey", { survey: { attending: "in", chirps } }, al);
+    expect(people[1].survey!.chirps).toEqual([{ to: "bo", line: "Hi Bo" }]);
+    const bo = await login("bo");
+    const mine = async () => (await call("GET", "/state", undefined, bo)).json.me.chirps;
+    expect(await mine()).toEqual([{ from: "al", name: "Al", line: "Hi Bo", hidden: false }]);
+    await call("PUT", "/chirp", { from: "al", hidden: true }, bo);
+    expect((await mine())[0].hidden).toBe(true);
+    expect((await call("GET", "/state", undefined, al)).json.me.chirps).toEqual([]);
+    expect((await call("PUT", "/chirp", { from: "al", hidden: true }, await login("guest"))).status).toBe(403);
   });
 
   it("tallies ranked votes from people who are coming", async () => {
@@ -142,14 +172,20 @@ describe("Jack's Batch survey and stats", () => {
     expect(isAnswered(step, { sport: "hockey", position: "Kicker" }, state(false))).toBe(false);
   });
 
-  it("keeps every stat between 40 and 99", () => {
+  it("has enough distinct titles for the whole list", () => {
+    expect(new Set(TITLES.map((t) => t.name)).size).toBeGreaterThanOrEqual(17);
+    expect(new Set(TITLES.map((t) => t.ink + t.pop)).size).toBe(TITLES.length);
+    expect(TITLES.every((t) => /^[a-zA-Z0-9]{1,24}$/.test(t.id))).toBe(true);
+  });
+
+  it("keeps every stat between 35 and 99", () => {
     for (let i = 0; i < 4; i++) {
       const s = surveyStats(Object.fromEntries(QUIZ.map((q) => [q.id, q.options[i].value])));
       for (const { key } of STATS) {
-        expect(s[key]).toBeGreaterThanOrEqual(40);
+        expect(s[key]).toBeGreaterThanOrEqual(35);
         expect(s[key]).toBeLessThanOrEqual(99);
       }
-      expect(overall(s)).toBeGreaterThan(60);
+      expect(overall(s)).toBeGreaterThan(50);
     }
   });
 });

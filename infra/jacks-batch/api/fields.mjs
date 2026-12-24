@@ -22,7 +22,7 @@ const LOGISTICS = {
 };
 
 const QUIZ = {
-  quizLate: id, quizCup: id, quizChirp: id, quizRide: id, quizSunday: id, quizBag: id,
+  quizLate: id, quizCup: id, quizChirp: id, quizRide: id, quizSunday: id, quizBag: id, quizSong: id, quizText: id,
 };
 
 const IDEAS = { ideaFood: text(500), ideaGames: text(500), ideaOther: text(500) };
@@ -35,18 +35,37 @@ const PROFILE = {
   yearsKnown: number(0, 40),
   signatureMove: text(60),
   story: text(600),
+  title: id,
+  selfChirp: text(90),
 };
+
+// Up to three one-liners, each about a different person.
+const MAX_CHIRPS = 3;
+const chirpLine = text(90);
+function cleanChirps(input, targetIds) {
+  if (!Array.isArray(input)) return undefined;
+  const out = [];
+  for (const c of input) {
+    const line = chirpLine(c?.line);
+    if (!line || !targetIds.includes(c.to) || out.some((o) => o.to === c.to)) continue;
+    out.push({ to: c.to, line });
+    if (out.length === MAX_CHIRPS) break;
+  }
+  return out.length ? out : undefined;
+}
 
 const GUEST_FIELDS = { ...LOGISTICS, ...QUIZ, ...IDEAS };
 const CREW_FIELDS = { ...GUEST_FIELDS, ...PROFILE };
 
-export function cleanSurvey(input, { isGuest, stayIds }) {
+export function cleanSurvey(input, { isGuest, stayIds, targetIds = [] }) {
   const out = {};
   if (!input || typeof input !== "object") return out;
   for (const [key, clean] of Object.entries(isGuest ? GUEST_FIELDS : CREW_FIELDS)) {
     const value = clean(input[key]);
     if (value !== undefined) out[key] = value;
   }
+  const chirps = isGuest ? undefined : cleanChirps(input.chirps, targetIds);
+  if (chirps) out.chirps = chirps;
   // A ranking only counts if it orders every option exactly once.
   const rank = input.stayRank;
   if (
