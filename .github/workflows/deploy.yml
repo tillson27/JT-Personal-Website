@@ -40,6 +40,7 @@ jobs:
         env:
           VITE_PUBLIC_POSTHOG_KEY: phc_ob5PvWCnJA8zuEppeCvYzzxvJeHnESjteJ9gipF9fKVE
           VITE_PUBLIC_POSTHOG_HOST: https://us.i.posthog.com
+          VITE_JACKS_BATCH_API: https://s6qqibj6big5duf5zbpnzdzyo40wmxlo.lambda-url.ca-central-1.on.aws
         run: npm run build
 
       - name: Configure AWS credentials

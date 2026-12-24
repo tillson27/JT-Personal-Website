@@ -1,0 +1,107 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: API, data and photos for joshtillson.com/jacks-batch
+
+Parameters:
+  SitePassword: { Type: String, NoEcho: true }
+  TokenSecret: { Type: String, NoEcho: true, MinLength: 32 }
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+      # Provisioned (not on-demand) so it stays inside the always-free 25/25 units.
+      ProvisionedThroughput: { ReadCapacityUnits: 10, WriteCapacityUnits: 5 }
+      TimeToLiveSpecification: { AttributeName: expires, Enabled: true }
+
+  Photos:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Scan, dynamodb:UpdateItem]
+                Resource: !GetAtt Table.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "${Photos.Arn}/*"
+
+  Api:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Code: ./api
+      Role: !GetAtt Role.Arn
+      MemorySize: 512
+      Timeout: 10
+      Environment:
+        Variables:
+          TABLE: !Ref Table
+          BUCKET: !Ref Photos
+          SITE_PASSWORD: !Ref SitePassword
+          TOKEN_SECRET: !Ref TokenSecret
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Api}"
+      RetentionInDays: 30
+
+  Url:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref Api
+      AuthType: NONE
+      Cors:
+        AllowOrigins:
+          - https://joshtillson.com
+          - https://www.joshtillson.com
+        AllowMethods: [GET, POST, PUT]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 3600
+
+  UrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  # Newer Function URLs also need this one, limited to calls made through the URL.
+  InvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  ApiUrl: { Value: !GetAtt Url.FunctionUrl }
+  TableName: { Value: !Ref Table }

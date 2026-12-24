@@ -14,6 +14,7 @@
     "strava:build": "node scripts/strava-sync.ts",
     "strava:publish": "node scripts/strava-sync.ts --publish",
     "strava:commit-build": "node scripts/strava-sync.ts --out data/training-summary.json --merge data/training-summary.json",
+    "batch:api": "node infra/jacks-batch/dev-server.mjs",
     "type-check": "tsc -p tsconfig.app.json --noEmit"
   },
   "dependencies": {

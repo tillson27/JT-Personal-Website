@@ -29,3 +29,8 @@ dist-ssr
 data/strava/
 data/garmin/
 public/data/
+
+# Jack's Batch: real names and plans stay out of this public repo
+infra/jacks-batch/seed.local
+infra/jacks-batch/.dev/
+infra/jacks-batch/.build/

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,6 +16,8 @@ import Index from "./pages/Index";
 // import Walkthrough from "./components/casper/Walkthrough";
 import Workouts from "./pages/Workouts";
 import NotFound from "./pages/NotFound";
+
+const JacksBatch = lazy(() => import("./pages/JacksBatch"));
 
 const queryClient = new QueryClient();
 
@@ -38,6 +41,7 @@ const App = () => (
           </Route>
           */}
           <Route path="/workouts" element={<Workouts />} />
+          <Route path="/jacks-batch" element={<Suspense fallback={null}><JacksBatch /></Suspense>} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

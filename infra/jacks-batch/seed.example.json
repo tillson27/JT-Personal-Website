@@ -1,0 +1,17 @@
+{
+  "people": [
+    { "id": "guest", "name": "Guest Of Honour", "isGuest": true },
+    { "id": "alex-one", "name": "Alex One" },
+    { "id": "sam-two", "name": "Sam Two" }
+  ],
+  "config": {
+    "voteCloses": "2027-01-04T08:00:00Z",
+    "voteClosesLabel": "January 3",
+    "booking": null,
+    "stays": [
+      { "id": "1", "name": "Example House", "area": "Langley", "total": 1600, "sleeps": "16+", "drive": "In Langley", "url": "https://www.airbnb.ca/", "good": "Hot tub", "catch": "No parties" }
+    ],
+    "plan": [{ "day": "Friday", "time": "4 pm", "title": "Check in" }, { "day": "Friday", "time": "9 pm", "title": "Surprise", "crewOnly": true }],
+    "bring": [{ "title": "Swim trunks" }]
+  }
+}

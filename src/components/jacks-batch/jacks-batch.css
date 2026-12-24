@@ -1,0 +1,69 @@
+@import url("https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap");
+
+.jb {
+  --felt: #10241d;
+  --felt-deep: #0a1813;
+  --felt-raised: #193329;
+  --line: #2f4d40;
+  --stock: #f3ecd9;
+  --stock-dim: #b4bfae;
+  --ink: #16211c;
+  --gold: #f0b63a;
+  --alert: #ff9d85;
+  --foil: linear-gradient(115deg, #f6d27a 0%, #f7a8b8 22%, #a9c8f5 44%, #a6efd0 64%, #f8e7a0 82%, #f0b63a 100%);
+  min-height: 100dvh;
+  background: radial-gradient(120% 60% at 50% 0%, #1b3a2e 0%, var(--felt) 45%, var(--felt-deep) 100%) fixed;
+  color: var(--stock);
+  font-family: "Saira", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.jb h1, .jb h2, .jb h3, .jb .jb-display {
+  font-family: "Saira Condensed", "Saira", sans-serif;
+  font-weight: 800;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.jb :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.jb a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gold); }
+
+.jb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 52px; padding: 0 1.5rem; border-radius: 8px;
+  background: var(--gold); color: var(--ink); font-weight: 600; font-size: 1.0625rem;
+  transition: filter 0.15s;
+}
+.jb-btn:hover { filter: brightness(1.08); }
+.jb-btn:disabled { background: var(--felt-raised); color: var(--stock-dim); cursor: not-allowed; filter: none; }
+.jb-btn-quiet { background: transparent; color: var(--stock); box-shadow: inset 0 0 0 1px var(--line); }
+
+.jb-input {
+  width: 100%; min-height: 52px; padding: 0.75rem 1rem; border-radius: 8px;
+  background: var(--felt-deep); border: 1px solid var(--line); color: var(--stock); font-size: 1.0625rem;
+}
+.jb-input::placeholder { color: #7d9184; }
+
+.jb-option {
+  display: block; width: 100%; min-height: 60px; padding: 0.875rem 1.125rem; text-align: left;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--felt-raised); font-size: 1.0625rem;
+}
+.jb-option:hover { border-color: var(--stock-dim); }
+.jb-option[aria-pressed="true"] { background: var(--stock); border-color: var(--stock); color: var(--ink); }
+
+/* Trading card, 2.5 x 3.5 in. Sizes use cqw so it scales from phone to print. */
+.jb-card { container-type: inline-size; width: 100%; max-width: 330px; aspect-ratio: 5 / 7; perspective: 1400px; }
+.jb-card-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); text-align: left; }
+.jb-card[data-flipped="true"] .jb-card-inner { transform: rotateY(180deg); }
+.jb-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 4.5cqw; padding: 3cqw; background: var(--foil); background-size: 180% 180%; box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.7); }
+.jb-face-back { transform: rotateY(180deg); }
+.jb-face-in { height: 100%; border-radius: 2.4cqw; overflow: hidden; background: var(--stock); color: var(--ink); display: flex; flex-direction: column; }
+.jb-photo { position: relative; flex: 1; min-height: 0; background: var(--sport); }
+.jb-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .jb-shake { animation: jb-shake 0.4s; }
+  .jb-card:hover .jb-face { animation: jb-foil 3s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: reduce) { .jb-card-inner { transition: none; } }
+@keyframes jb-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+@keyframes jb-foil { to { background-position: 100% 100%; } }
