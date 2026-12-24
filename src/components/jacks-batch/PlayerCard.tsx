@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { overall, STATS, surveyStats } from "@/lib/jacks-batch/stats";
-import { SPORTS } from "@/lib/jacks-batch/survey";
+import { OWN, QUIZ, SPORTS } from "@/lib/jacks-batch/survey";
 import { titleFor } from "@/lib/jacks-batch/titles";
 import type { Chirp, Survey } from "@/lib/jacks-batch/types";
 
@@ -74,11 +74,13 @@ function CardBack({ name, survey, chirps }: { name: string; survey: Survey; chir
     survey.yearsKnown ? `Knows Jack ${survey.yearsKnown} ${Number(survey.yearsKnown) === 1 ? "year" : "years"}` : null,
   ].filter(Boolean);
   const chirp = chirps.find((c) => !c.hidden);
+  const own = QUIZ.find((q) => survey[q.id] === OWN.value && survey.quizOwn?.[q.id]);
   const notes = [
+    own ? { label: own.short, body: survey.quizOwn![own.id] } : null,
     survey.signatureMove ? { label: "Signature move", body: survey.signatureMove } : null,
     survey.selfChirp ? { label: "In his own words", body: survey.selfChirp } : null,
     chirp ? { label: `${chirp.name} says`, body: chirp.line } : null,
-  ].filter(Boolean) as { label: string; body: string }[];
+  ].filter(Boolean).slice(-3) as { label: string; body: string }[];
 
   return (
     <span className="jb-face-in jb-back" style={colours(survey)}>

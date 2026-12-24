@@ -31,11 +31,11 @@ export interface Field {
 export const CHIRP_EXAMPLES = [
   "Still owes me gas money from 2016",
   "Says he's five minutes away. He's in the shower",
-  "Great guy. Terrible at every sport he brings up",
+  "Terrible at every sport he brings up, and he brings them all up",
 ];
 export type Step = Base &
   (
-    | { type: "choice"; key: Key; options: Option[] | ((a: Survey) => Option[]) }
+    | { type: "choice"; key: Key; own?: boolean; options: Option[] | ((a: Survey) => Option[]) }
     | { type: "fields"; fields: Field[]; optional?: boolean }
     | { type: "rank" }
     | { type: "photo" }
@@ -52,88 +52,99 @@ export const SPORTS: Record<Sport, { label: string; positions: string[] }> = {
   baseball: { label: "Baseball", positions: ["Ace", "Closer", "Catcher", "Slugger", "Shortstop", "Designated hitter"] },
 };
 
-export const QUIZ: { id: Key; title: string; options: Option[] }[] = [
+export const QUIZ: { id: Key; short: string; title: string; options: Option[] }[] = [
   {
     id: "quizLate",
+    short: "At 2 am",
     title: "It's 2 am Saturday. Where do we find you?",
     options: [
-      { value: "asleep", label: "In bed since 11, phone on Do Not Disturb", stats: { stamina: -14, loyalty: 6, chaos: -8 } },
-      { value: "cards", label: "Dealing the last hand, for the sixth time", stats: { stamina: 14, clutch: 8 } },
-      { value: "tub", label: "In the hot tub, solving everyone's problems", stats: { stamina: 10, loyalty: 10 } },
-      { value: "missing", label: "Nobody has seen me for an hour, and a kayak is missing", stats: { chaos: 20, stamina: 8 } },
+      { value: "asleep", label: "In bed since 10:30 like somebody's grandpa", stats: { stamina: -14, loyalty: 6, chaos: -8 } },
+      { value: "cards", label: "Down $80 and dealing one more hand", stats: { stamina: 14, clutch: 8 } },
+      { value: "tub", label: "Pruned in the hot tub, too cold to get out", stats: { stamina: 10, loyalty: 10 } },
+      { value: "missing", label: "Walking to Tims in the rain. Nobody noticed I left", stats: { chaos: 20, stamina: 8 } },
     ],
   },
   {
     id: "quizCup",
+    short: "On the last cup",
     title: "Last cup. Everyone's watching. You…",
     options: [
-      { value: "bury", label: "Bury it and walk away without looking", stats: { clutch: 18, beerPong: 16 } },
+      { value: "bury", label: "Bury it and never shut up about it", stats: { clutch: 18, beerPong: 16 } },
       { value: "rim", label: "Bank it off a guy's forehead. Still counts", stats: { beerPong: 10, chaos: 8, clutch: 6 } },
-      { value: "talk", label: "Call my shot, then hit the ceiling fan", stats: { chirping: 14, beerPong: -8, clutch: -6 } },
-      { value: "snacks", label: "I've been on nachos for an hour", stats: { beerPong: -14, loyalty: 8 } },
+      { value: "talk", label: "Airball. 100%. Wasn't even close", stats: { beerPong: -16, clutch: -14, chaos: 10 } },
+      { value: "snacks", label: "I got benched two games ago", stats: { beerPong: -14, loyalty: 8 } },
     ],
   },
   {
     id: "quizChirp",
+    short: "Chirping style",
     title: "What's your chirping style?",
     options: [
-      { value: "constant", label: "Nonstop, starting in the driveway", stats: { chirping: 20, stamina: 4 } },
+      { value: "constant", label: "Nonstop, and about 10% of it is funny", stats: { chirping: 20, stamina: 4 } },
       { value: "sniper", label: "One line a night, and it ends a man", stats: { chirping: 14, clutch: 8 } },
-      { value: "target", label: "I'm the one getting chirped", stats: { chirping: -8, loyalty: 12 } },
-      { value: "dad", label: "Dad jokes, and I'm proud of them", stats: { chirping: 4, chaos: 6 } },
+      { value: "target", label: "I'm the one getting cooked", stats: { chirping: -8, loyalty: 12 } },
+      { value: "dad", label: "Dad jokes. Nobody laughs. I keep going", stats: { chirping: 4, chaos: 6 } },
     ],
   },
   {
     id: "quizRide",
-    title: "3 am. A buddy calls, stranded.",
+    short: "When a buddy's stuck",
+    title: "3 am, pouring rain. A buddy's stuck off Highway 1.",
     options: [
-      { value: "coming", label: "Already in the car", stats: { loyalty: 20 } },
-      { value: "forever", label: "I'm coming, and it's going in a wedding speech", stats: { loyalty: 12, chirping: 12 } },
-      { value: "cab", label: "Sending a cab and a thumbs up", stats: { loyalty: -6, clutch: 6 } },
-      { value: "reason", label: "I'm the reason he's stranded", stats: { chaos: 20, loyalty: -4 } },
+      { value: "coming", label: "Already in the truck, heat on", stats: { loyalty: 20 } },
+      { value: "forever", label: "I'm coming, and he'll hear about it until he dies", stats: { loyalty: 12, chirping: 12 } },
+      { value: "cab", label: "Saw the call. Went back to sleep", stats: { loyalty: -14, stamina: -4 } },
+      { value: "reason", label: "I'm the one who left him there", stats: { chaos: 20, loyalty: -4 } },
     ],
   },
   {
     id: "quizSunday",
+    short: "Sunday morning",
     title: "Sunday, 9 am. Checkout is coming.",
     options: [
-      { value: "clean", label: "Kitchen's spotless. I've been up since 6", stats: { stamina: 14, loyalty: 10 } },
-      { value: "breakfast", label: "Making eggs for twelve, no recipe", stats: { stamina: 12, loyalty: 12 } },
-      { value: "rematch", label: "Demanding a best of nine", stats: { beerPong: 10, clutch: 6, stamina: 8 } },
-      { value: "floor", label: "Asleep in the bathtub with one shoe on", stats: { stamina: -10, chaos: 14 } },
+      { value: "clean", label: "Cleaning up after you animals since 6", stats: { stamina: 14, loyalty: 10 } },
+      { value: "breakfast", label: "Burning eggs for twelve", stats: { stamina: 12, loyalty: 12 } },
+      { value: "rematch", label: "Lost all weekend, demanding a rematch", stats: { beerPong: 10, clutch: 6, stamina: 8 } },
+      { value: "floor", label: "Face down on the floor under someone's winter coat", stats: { stamina: -10, chaos: 14 } },
     ],
   },
   {
     id: "quizBag",
+    short: "First thing packed",
     title: "What's the first thing in your bag?",
     options: [
-      { value: "cards", label: "Poker chips and a visor", stats: { clutch: 12, beerPong: 4 } },
-      { value: "speaker", label: "A speaker the neighbours will remember", stats: { chirping: 6, stamina: 8 } },
-      { value: "balls", label: "My own ping pong balls. Competition grade", stats: { beerPong: 18 } },
-      { value: "costume", label: "A costume nobody asked for", stats: { chaos: 18 } },
+      { value: "cards", label: "Poker chips, for money I don't have", stats: { clutch: 8, chaos: 8 } },
+      { value: "speaker", label: "A speaker nobody will let me connect to", stats: { chirping: 6, stamina: 8 } },
+      { value: "balls", label: "My own ping pong balls. I still lose", stats: { beerPong: 10, chirping: 6 } },
+      { value: "costume", label: "A costume nobody asked for. No toothbrush", stats: { chaos: 18 } },
     ],
   },
   {
     id: "quizSong",
+    short: "On the aux",
     title: "You've got the aux. What happens?",
     options: [
       { value: "bangers", label: "Two straight hours, zero skips", stats: { clutch: 10, stamina: 8 } },
-      { value: "same", label: "The same song four times", stats: { chaos: 10, chirping: 6 } },
-      { value: "country", label: "Country. No requests, no apologies", stats: { loyalty: 8, chirping: 8 } },
-      { value: "banned", label: "I've been banned from the aux", stats: { chaos: 14, clutch: -6 } },
+      { value: "same", label: "The same song four times. I think it's helping", stats: { chaos: 10, chirping: 6 } },
+      { value: "country", label: "Country. We're in Langley, deal with it", stats: { loyalty: 8, chirping: 8 } },
+      { value: "banned", label: "Banned from the aux since high school", stats: { chaos: 14, clutch: -6 } },
     ],
   },
   {
     id: "quizText",
-    title: "Someone says \"let's just have a chill one.\"",
+    short: "On a chill night",
+    title: "It's cold out. Someone says \"let's just have a chill one.\"",
     options: [
-      { value: "agree", label: "Finally. I brought tea", stats: { stamina: -10, loyalty: 10 } },
+      { value: "agree", label: "Thank God. I peaked at 23", stats: { stamina: -10, loyalty: 10 } },
       { value: "laugh", label: "I laugh and start setting up cups", stats: { beerPong: 12, chaos: 6 } },
-      { value: "chirp", label: "He hears about it all weekend", stats: { chirping: 14 } },
-      { value: "chill", label: "I'm the one who said it, and I'm lying", stats: { chaos: 12, stamina: 8 } },
+      { value: "chirp", label: "He hears about it until the wedding", stats: { chirping: 14 } },
+      { value: "chill", label: "I said it, and I'll be the worst one by midnight", stats: { chaos: 12, stamina: 8 } },
     ],
   },
 ];
+
+/** Writing your own still moves the card, just not in any one direction. */
+export const OWN: Option = { value: "own", label: "Write my own", stats: { chaos: 8, chirping: 8 } };
 
 const coming = (a: Survey) => a.attending === "in" || a.attending === "part";
 const crew = (_: Survey, s: BatchState) => !s.me.isGuest;
@@ -223,12 +234,12 @@ const STEPS: Step[] = [
     ],
   },
   { id: "photo", section: "Your profile", type: "photo", title: "Add your card photo", help: "One person, head and shoulders. Old and embarrassing is fine.", when: crew },
-  ...QUIZ.map((q): Step => ({ id: q.id, section: "Quick ones", type: "choice", key: q.id, title: q.title, options: q.options })),
+  ...QUIZ.map((q): Step => ({ id: q.id, section: "Quick ones", type: "choice", key: q.id, title: q.title, options: [...q.options, OWN], own: true })),
   {
     id: "back", section: "Your profile", type: "fields", title: "The back of your card", when: crew, optional: true,
     fields: [
       { key: "signatureMove", label: "Signature move", placeholder: "The 1 am grilled cheese", max: 60, examples: ["The 1 am grilled cheese", "The Irish goodbye", "Double or nothing"] },
-      { key: "selfChirp", label: "Chirp yourself before the boys do", placeholder: "Peaked in Grade 9 gym class", max: 90, examples: ["Peaked in Grade 9 gym class", "Has a bad knee and a story about it", "Two beers from singing"] },
+      { key: "selfChirp", label: "Chirp yourself before the boys do", placeholder: "Peaked in Grade 9 gym class", max: 90, examples: ["Peaked in Grade 9 gym class", "Blames the knee. It was never the knee", "Airballs the last cup every single time"] },
       { key: "story", label: "Best Jack story", placeholder: "Keep it to something we can read out loud", long: true, max: 600 },
     ],
   },
@@ -254,6 +265,7 @@ export const stepsFor = (answers: Survey, state: BatchState) => STEPS.filter((s)
 /** Can they move past this step? Optional steps and the photo can always be skipped. */
 export function isAnswered(step: Step, a: Survey, state: BatchState): boolean {
   if (step.type === "choice") {
+    if (step.own && a[step.key] === OWN.value) return Boolean(a.quizOwn?.[step.key]?.trim());
     const options = typeof step.options === "function" ? step.options(a) : step.options;
     return options.some((o) => o.value === a[step.key]);
   }

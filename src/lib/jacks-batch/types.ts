@@ -28,6 +28,8 @@ export interface Survey {
   quizBag?: string;
   quizSong?: string;
   quizText?: string;
+  /** Their own words, for any quick question answered "own". */
+  quizOwn?: Record<string, string>;
   title?: string;
   selfChirp?: string;
   chirps?: { to: string; line: string }[];

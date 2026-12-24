@@ -1,4 +1,4 @@
-import { QUIZ, type StatKey } from "./survey";
+import { OWN, QUIZ, type StatKey } from "./survey";
 import type { Survey } from "./types";
 
 export const STATS: { key: StatKey; label: string }[] = [
@@ -18,7 +18,7 @@ const clamp = (n: number) => Math.min(99, Math.max(35, n));
 export function surveyStats(survey: Survey): Record<StatKey, number> {
   const out = Object.fromEntries(STATS.map((s) => [s.key, BASE])) as Record<StatKey, number>;
   for (const q of QUIZ) {
-    const picked = q.options.find((o) => o.value === survey[q.id]);
+    const picked = [...q.options, OWN].find((o) => o.value === survey[q.id]);
     for (const [key, delta] of Object.entries(picked?.stats ?? {})) out[key as StatKey] += delta;
   }
   for (const { key } of STATS) out[key] = clamp(out[key]);

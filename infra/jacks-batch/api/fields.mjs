@@ -64,6 +64,12 @@ export function cleanSurvey(input, { isGuest, stayIds, targetIds = [] }) {
     const value = clean(input[key]);
     if (value !== undefined) out[key] = value;
   }
+  const own = {};
+  for (const key of Object.keys(QUIZ)) {
+    const line = out[key] === "own" ? text(90)(input.quizOwn?.[key]) : undefined;
+    if (line) own[key] = line;
+  }
+  if (Object.keys(own).length) out.quizOwn = own;
   const chirps = isGuest ? undefined : cleanChirps(input.chirps, targetIds);
   if (chirps) out.chirps = chirps;
   // A ranking only counts if it orders every option exactly once.

@@ -82,7 +82,7 @@ describe("Jack's Batch data", () => {
     const { call, login, photos } = setup();
     const al = await login("al");
     await call("PUT", "/survey", {
-      survey: { attending: "in", nickname: "SECRET-NICK", sport: "hockey", story: "SECRET-STORY", signatureMove: "SECRET-MOVE", ideaOther: "SECRET-IDEA", dietary: "SECRET-DIET", quizLate: "SECRETQUIZ", title: "SECRETTITLE", selfChirp: "SECRET-SELF", chirps: [{ to: "guest", line: "SECRET-CHIRP" }] },
+      survey: { attending: "in", nickname: "SECRET-NICK", sport: "hockey", story: "SECRET-STORY", signatureMove: "SECRET-MOVE", ideaOther: "SECRET-IDEA", dietary: "SECRET-DIET", quizLate: "own", quizOwn: { quizLate: "SECRET-OWN" }, title: "SECRETTITLE", selfChirp: "SECRET-SELF", chirps: [{ to: "guest", line: "SECRET-CHIRP" }] },
     }, al);
     await call("PUT", "/photo", { jpeg: Buffer.from([0xff, 0xd8, 0xff, 1]).toString("base64") }, al);
     expect(photos.size).toBe(1);
@@ -133,6 +133,13 @@ describe("Jack's Batch data", () => {
     expect((await call("PUT", "/chirp", { from: "al", hidden: true }, await login("guest"))).status).toBe(403);
   });
 
+  it("keeps written answers only for questions answered that way", async () => {
+    const { call, login, people } = setup();
+    const survey = { attending: "in", quizLate: "own", quizCup: "bury", quizOwn: { quizLate: " Napping ", quizCup: "x", evil: "y" } };
+    await call("PUT", "/survey", { survey }, await login("al"));
+    expect(people[1].survey!.quizOwn).toEqual({ quizLate: "Napping" });
+  });
+
   it("tallies ranked votes from people who are coming", async () => {
     const { call, login } = setup();
     const al = await login("al");
@@ -164,6 +171,12 @@ describe("Jack's Batch survey and stats", () => {
     expect(ids({ attending: "in", transport: "flying" })).toContain("flight");
     const guest = stepsFor({ attending: "in" }, state(true));
     expect(JSON.stringify(guest)).not.toMatch(/player card|profile|scouting/i);
+  });
+
+  it("accepts a written answer only once something is written", () => {
+    const step = stepsFor({ attending: "in" }, state(true)).find((s) => s.id === "quizLate")!;
+    expect(isAnswered(step, { quizLate: "own" }, state(true))).toBe(false);
+    expect(isAnswered(step, { quizLate: "own", quizOwn: { quizLate: "Napping" } }, state(true))).toBe(true);
   });
 
   it("requires a position that fits the chosen sport", () => {

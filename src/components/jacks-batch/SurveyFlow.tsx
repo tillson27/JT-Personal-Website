@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } 
 import { ArrowLeft } from "lucide-react";
 import { messageFor, savePhoto, saveSurvey } from "@/lib/jacks-batch/api";
 import { toCardPhoto } from "@/lib/jacks-batch/photo";
-import { CHIRP_EXAMPLES, isAnswered, stepsFor, type Option, type Step } from "@/lib/jacks-batch/survey";
+import { CHIRP_EXAMPLES, isAnswered, OWN, stepsFor, type Option, type Step } from "@/lib/jacks-batch/survey";
 import { TITLES } from "@/lib/jacks-batch/titles";
 import type { BatchState, Survey } from "@/lib/jacks-batch/types";
 
@@ -127,7 +127,7 @@ export default function SurveyFlow({ auth, state, onDone, onStale, onCancel }: P
       {showCard ? (
         <Suspense fallback={null}>
           {/* Stays in view while choosing, but gets out of the way of the keyboard. */}
-          <div className={step.type === "choice" || step.type === "title" ? "sticky top-0 z-10" : ""}>
+          <div className={(step.type === "choice" && answers[step.key] !== OWN.value) || step.type === "title" ? "sticky top-0 z-10" : ""}>
           <LiveCard name={state.me.name} survey={answers} photo={photo ?? state.me.photo} />
           </div>
         </Suspense>
@@ -173,6 +173,13 @@ function StepBody({ step, answers, patch, state, photo, onPhoto }: {
             {o.hint ? <span className="block text-sm opacity-75">{o.hint}</span> : null}
           </button>
         ))}
+        {step.own && answers[step.key] === OWN.value ? (
+          <div className="pt-2">
+            <label htmlFor="jb-own" className="mb-2 block font-medium">Your answer</label>
+            <input id="jb-own" key={step.id} className="jb-input scroll-mb-32" autoFocus maxLength={90} value={answers.quizOwn?.[step.key] ?? ""}
+              onChange={(e) => patch({ quizOwn: { ...answers.quizOwn, [step.key]: e.target.value } })} />
+          </div>
+        ) : null}
       </div>
     );
   }
